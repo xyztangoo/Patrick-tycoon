@@ -292,7 +292,12 @@ tycoon_manager := class(creative_device):
             CurBank := Bank
             CurRun := RunEarned
             CurLife := LifetimeEarned
-            CurOwned := EncodeSlots()
+            # Never drop saved brainrots we could not restore (unknown id, or beyond the current pedestal count).
+            var CurOwned : []int = EncodeSlots()
+            for (Index -> Code : Old.Owned, Code > 0, not FindDef(DecodeId(Code))?):
+                if (Index < CurOwned.Length, CurOwned[Index] = 0, set CurOwned[Index] = Code) {}
+            for (Index -> Code : Old.Owned, Index >= CurOwned.Length):
+                set CurOwned += array{Code}
             Now := GetSecondsSinceEpoch()
             NewSave := bt_save:
                 Version := BtCurrentSaveVersion

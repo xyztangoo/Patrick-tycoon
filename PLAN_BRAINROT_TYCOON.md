@@ -242,6 +242,7 @@ Zasady: brak kół fortuny, brak „boostów szczęścia”, neutralne teksty pr
 > **Prompt (Etap 15):** `Onboarding: guided steps with HUD arrow/highlight for the first purchase, place, collect; scripted luck (guaranteed Rare at ~2 min, Epic at ~4 min for new saves). Branding: logo (gen_logo.ps1 variant) and 1920x1080 thumbnail (renders of Patryk, Tung Tung, Tralalero on a plot + coins, composited by gen_thumbnail.ps1). Commit.`
 
 ### ETAP 16 — Testy i publikacja
+**Przed publikacją:** na urządzeniu tycoon_manager ResetSaveOnJoin = false, DevStarterBrainrots = 0, IncomeMultiplier = 1. Id postaci zawsze < 1000 (kodowanie zapisu). Zapis w sesji testowej znika po Push/StopSession, przeżywa tylko restart rundy.
 Checklista: solo (szybki test z mnożnikiem ×100 w trybie DEV), 2+ graczy, restart sesji (zapis), budżet pamięci, log bez błędów, przegląd kodu (Sonnet), wersja prywatna → koledzy → publiczna.
 
 ---
