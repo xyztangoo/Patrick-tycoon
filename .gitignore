@@ -1,9 +1,9 @@
 # UEFN local/temporary data
-*/Saved/
-*/Intermediate/
-*/DerivedDataCache/
-*/Binaries/
-*/.lore/
+BrainrotTycoon/Saved/
+BrainrotTycoon/Intermediate/
+BrainrotTycoon/DerivedDataCache/
+BrainrotTycoon/Binaries/
+BrainrotTycoon/.lore/
 **/Desktop.ini
 Thumbs.db
 .vs/

@@ -1,0 +1,66 @@
+{
+	"fileVersion": 15,
+	"title": "BrainrotTycoon",
+	"description": "",
+	"keyArt": "Resources/Icon128.png",
+	"docsUrl": "",
+	"apiAccess": "Private",
+	"bindings":
+	{
+		"projectId": "5bf9f02f-63df-4ed2-8ac7-d372143d4782",
+		"modules":
+		{
+			"36cd0bf3-f219-49e0-ab75-894964640374": "36cd0bf3-f219-49e0-ab75-894964640374"
+		},
+		"bSuppressAutomaticVersePathAssignment": false,
+		"projectVersePath": "/fr0z3n-ariel@fortnite.com/BrainrotTycoon"
+	},
+	"compatibilityVersion": "44.10",
+	"requiredRedirectorStartingVersion": "44.10.61568780",
+	"editorPermissions": [],
+	"epicApp": "",
+	"sortPriority": 0,
+	"featureSet": "",
+	"characterTemplatePath": "",
+	"plugins": [
+		{
+			"name": "36cd0bf3-f219-49e0-ab75-894964640374",
+			"bIsRoot": true,
+			"bIsPublic": false
+		}
+	],
+	"dataSets":
+	{
+		"matchmaking":
+		{
+			"maxPlayers": 16,
+			"maxTeamCount": 1,
+			"maxTeamSize": 16,
+			"maxSocialPartySize": 16,
+			"allowJoinInProgress": true,
+			"allowSquadFillOption": false,
+			"islandQueuePrivacy": "Public",
+			"minPlayers": 1,
+			"overtimePlayerTarget": 1,
+			"queueMainDuration": 0,
+			"queueOvertimeDuration": 0,
+			"useSkillBasedMatchmaking": false,
+			"ratingType": "",
+			"splitscreenDisabled": false,
+			"version": 1
+		},
+		"experimental":
+		{
+			"bareSkeletalMeshComponent":
+			{
+				"bIsBareSkeletalMeshComponentEnabled": true
+			},
+			"sceneGraph":
+			{
+				"bIsSceneGraphSystemAllowed": true,
+				"bEnableOneFilePerEntity": false
+			},
+			"version": 1
+		}
+	}
+}
