@@ -37,7 +37,6 @@ Każdy etap: **cel → zadania → „zrobione gdy” → prompt startowy** (po 
 | Postacie na działce | encje Scene Graph z `mesh_component` (sprawdzone u nas przy lucky blocku) albo `creative_prop` show/hide | **nie** NPC (drogie); budżet 300 MiB |
 | Waluta + HUD | własna liczba w Verse + `canvas`/`text_block` | — |
 | Kupowanie | `button_device` + sprawdzenie ceny w Verse | conditional_button działa tylko z przedmiotami Fortnite |
-| Noszenie postaci (pod kradzież – później) | `carryable_spawner_device` | nosi się prop, nie postać → podmiana wyglądu |
 | Ranking | `billboard_device` + tabela w Verse; `stat_creator_device` | globalny ranking — niepewne |
 
 ### 0.4 V-dolce (skrót z poprzedniego planu)
@@ -75,8 +74,8 @@ aż do legendarnego Patryka Kapusteczki.*
 ### 1.4 Społeczność (bez wkurzania)
 - 8 działek wokół wspólnego **Hubu** (sklep, ranking, Brainrotdex, event, tańcząca maskotka Patryka).
 - Można **odwiedzać i oglądać** cudze bazy (pochwalenie się mutacjami).
-- **Kradzież/rajdy — NIE w wersji 1.0** (grief zabija retencję, *Droid Tycoon* pokazał, że nie trzeba). Opcja na aktualizację: „Rajd-Event” 1×/h,
-  z zamykanymi drzwiami-laserami do kupienia.
+- **BEZ KRADZIEŻY I RAJDÓW — decyzja ostateczna (2026-12-19).** Gra jest w pełni pokojowa: nikt nie może ruszyć cudzej bazy
+  ani postaci. (Grief zabija retencję, *Droid Tycoon* był na szczycie bez PvP.) Rywalizacja = ranking, kolekcja, mutacje na pokaz.
 
 ### 1.5 Rzadkości i postacie (start: 24 postacie, 6 rzadkości)
 | Rzadkość | Szansa w portalu (bazowa) | Dochód | Przykłady |
@@ -111,7 +110,7 @@ Szanse i dochody to punkt startowy — etap 4 to symulacja ekonomii (czas do 1. 
 | 14 | Sklep V-dolce | uczciwe oferty |
 | 15 | Onboarding (pierwsze 5 min), branding, miniaturka | wysoki % graczy > 5 min |
 | 16 | Testy, przegląd, publikacja prywatna → publiczna | live |
-| 17 | (później) Rajdy, nowe światy, sezony | aktualizacje co 1–2 tyg. |
+| 17 | (później) Nowe światy, postacie, sezony, eventy | aktualizacje co 1–2 tyg. |
 
 Etapy 10–12 (grafika/dźwięk) mogą iść równolegle z 3–9 (logika na kostkach).
 
@@ -123,7 +122,7 @@ Etapy 10–12 (grafika/dźwięk) mogą iść równolegle z 3–9 (logika na kost
 1. Patryk Kapusteczka: zatwierdzasz mój wygląd z 0.2 czy masz własny pomysł/klip?
 2. Działki: **8** (rekomendacja: pełny serwer, ale pamięć OK) czy 6?
 3. Nazwa na start: „BRAINROT TYCOON” czy „PATRYK TYCOON” / „KAPUSTECZKA TYCOON”?
-4. Kradzież w wersji 1.0: rekomenduję **nie** (aktualizacja później).
+4. ~~Kradzież~~ — **zdecydowane: brak kradzieży.**
 
 ### ETAP 2 — Nowy projekt
 Ty: UEFN → **New Project → Blank** (albo „Tycoon”/„Island” template, jeśli jest) → lokalizacja `D:\AI\Ai projekty\brainrot tycoon`, nazwa **BrainrotTycoon**.
