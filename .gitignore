@@ -1,0 +1,10 @@
+# UEFN local/temporary data
+*/Saved/
+*/Intermediate/
+*/DerivedDataCache/
+*/Binaries/
+*/.lore/
+**/Desktop.ini
+Thumbs.db
+.vs/
+.vscode/
