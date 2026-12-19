@@ -1,0 +1,242 @@
+[
+  {
+    "id": 1,
+    "key": "C01",
+    "name": "Fiorino Toscano",
+    "rarity": 0,
+    "price": 25,
+    "income": 1,
+    "weight": 11,
+    "world": 1
+  },
+  {
+    "id": 2,
+    "key": "C02",
+    "name": "Pepperino Pizza",
+    "rarity": 0,
+    "price": 32.5,
+    "income": 1.4,
+    "weight": 11,
+    "world": 1
+  },
+  {
+    "id": 3,
+    "key": "C03",
+    "name": "Udin Din Din Dun",
+    "rarity": 0,
+    "price": 42.3,
+    "income": 1.8,
+    "weight": 11,
+    "world": 1
+  },
+  {
+    "id": 4,
+    "key": "C04",
+    "name": "Espressona Signora",
+    "rarity": 0,
+    "price": 54.9,
+    "income": 2.5,
+    "weight": 11,
+    "world": 1
+  },
+  {
+    "id": 5,
+    "key": "C05",
+    "name": "Ta Ta Ta Ta Sahur",
+    "rarity": 0,
+    "price": 71.4,
+    "income": 3.3,
+    "weight": 11,
+    "world": 1
+  },
+  {
+    "id": 6,
+    "key": "R01",
+    "name": "Lirili Larila",
+    "rarity": 1,
+    "price": 150,
+    "income": 6.3,
+    "weight": 4.5,
+    "world": 1
+  },
+  {
+    "id": 7,
+    "key": "R02",
+    "name": "Boneca Ambalabu",
+    "rarity": 1,
+    "price": 200,
+    "income": 8.4,
+    "weight": 4.5,
+    "world": 1
+  },
+  {
+    "id": 8,
+    "key": "R03",
+    "name": "Trippi Troppi",
+    "rarity": 1,
+    "price": 250,
+    "income": 11.4,
+    "weight": 4.5,
+    "world": 1
+  },
+  {
+    "id": 9,
+    "key": "R04",
+    "name": "Glorbo Fruttodrillo",
+    "rarity": 1,
+    "price": 330,
+    "income": 15.4,
+    "weight": 4.5,
+    "world": 1
+  },
+  {
+    "id": 10,
+    "key": "R05",
+    "name": "Odin Din Din Dun",
+    "rarity": 1,
+    "price": 430,
+    "income": 20.8,
+    "weight": 4.5,
+    "world": 1
+  },
+  {
+    "id": 11,
+    "key": "R06",
+    "name": "Bombombini Gusini",
+    "rarity": 1,
+    "price": 560,
+    "income": 28,
+    "weight": 4.5,
+    "world": 1
+  },
+  {
+    "id": 12,
+    "key": "E01",
+    "name": "Brr Brr Patapim",
+    "rarity": 2,
+    "price": 1500,
+    "income": 68.2,
+    "weight": 2,
+    "world": 1
+  },
+  {
+    "id": 13,
+    "key": "E02",
+    "name": "Chimpanzini Bananini",
+    "rarity": 2,
+    "price": 2000,
+    "income": 92,
+    "weight": 2,
+    "world": 1
+  },
+  {
+    "id": 14,
+    "key": "E03",
+    "name": "Cappuccino Assassino",
+    "rarity": 2,
+    "price": 2500,
+    "income": 120,
+    "weight": 2,
+    "world": 1
+  },
+  {
+    "id": 15,
+    "key": "E04",
+    "name": "Frigo Camelo",
+    "rarity": 2,
+    "price": 3300,
+    "income": 170,
+    "weight": 2,
+    "world": 1
+  },
+  {
+    "id": 16,
+    "key": "E05",
+    "name": "Tric Trac Baraboom",
+    "rarity": 2,
+    "price": 4300,
+    "income": 230,
+    "weight": 2,
+    "world": 1
+  },
+  {
+    "id": 17,
+    "key": "E06",
+    "name": "Capitano Cornetto",
+    "rarity": 2,
+    "price": 5600,
+    "income": 310,
+    "weight": 2,
+    "world": 1
+  },
+  {
+    "id": 18,
+    "key": "L01",
+    "name": "Ballerina Cappuccina",
+    "rarity": 3,
+    "price": 2500000,
+    "income": 130000,
+    "weight": 1.125,
+    "world": 1
+  },
+  {
+    "id": 19,
+    "key": "L02",
+    "name": "Bombardiro Crocodilo",
+    "rarity": 3,
+    "price": 3300000,
+    "income": 170000,
+    "weight": 1.125,
+    "world": 1
+  },
+  {
+    "id": 20,
+    "key": "L03",
+    "name": "La Vaca Saturno Saturnita",
+    "rarity": 3,
+    "price": 4200000,
+    "income": 230000,
+    "weight": 1.125,
+    "world": 1
+  },
+  {
+    "id": 21,
+    "key": "L04",
+    "name": "Bobrito Bandito",
+    "rarity": 3,
+    "price": 5500000,
+    "income": 310000,
+    "weight": 1.125,
+    "world": 1
+  },
+  {
+    "id": 22,
+    "key": "M01",
+    "name": "Tralalero Tralala",
+    "rarity": 4,
+    "price": 400000000000,
+    "income": 24000000000,
+    "weight": 0.7,
+    "world": 1
+  },
+  {
+    "id": 23,
+    "key": "M02",
+    "name": "Tung Tung Tung Sahur",
+    "rarity": 4,
+    "price": 520000000000,
+    "income": 32000000000,
+    "weight": 0.7,
+    "world": 1
+  },
+  {
+    "id": 24,
+    "key": "SEC01",
+    "name": "Patryk Kapusteczka",
+    "rarity": 5,
+    "price": 1000000000000000,
+    "income": 83000000000000,
+    "weight": 0.001,
+    "world": 1
+  }
+]

@@ -1,0 +1,210 @@
+[
+  {
+    "id": 1,
+    "name": "Extra Pedestals 1",
+    "cost": 500,
+    "type": "pedestals",
+    "value": 3,
+    "requires": 0
+  },
+  {
+    "id": 2,
+    "name": "Extra Pedestals 2",
+    "cost": 880,
+    "type": "pedestals",
+    "value": 3,
+    "requires": 1
+  },
+  {
+    "id": 3,
+    "name": "Faster Portal 1",
+    "cost": 1500,
+    "type": "portal_speed",
+    "value": 0.9,
+    "requires": 2
+  },
+  {
+    "id": 4,
+    "name": "Piggy Bank Boost 1",
+    "cost": 2700,
+    "type": "bank_mult",
+    "value": 1.25,
+    "requires": 3
+  },
+  {
+    "id": 5,
+    "name": "Extra Pedestals 3",
+    "cost": 4700,
+    "type": "pedestals",
+    "value": 3,
+    "requires": 4
+  },
+  {
+    "id": 6,
+    "name": "Lucky Portal 1",
+    "cost": 8200,
+    "type": "portal_luck",
+    "value": 1.15,
+    "requires": 5
+  },
+  {
+    "id": 7,
+    "name": "Extra Pedestals 4",
+    "cost": 14000,
+    "type": "pedestals",
+    "value": 3,
+    "requires": 6
+  },
+  {
+    "id": 8,
+    "name": "Faster Portal 2",
+    "cost": 25000,
+    "type": "portal_speed",
+    "value": 0.9,
+    "requires": 7
+  },
+  {
+    "id": 9,
+    "name": "Piggy Bank Boost 2",
+    "cost": 44000,
+    "type": "bank_mult",
+    "value": 1.25,
+    "requires": 8
+  },
+  {
+    "id": 10,
+    "name": "Extra Pedestals 5",
+    "cost": 77000,
+    "type": "pedestals",
+    "value": 3,
+    "requires": 9
+  },
+  {
+    "id": 11,
+    "name": "Extra Pedestals 6",
+    "cost": 130000,
+    "type": "pedestals",
+    "value": 3,
+    "requires": 10
+  },
+  {
+    "id": 12,
+    "name": "Faster Portal 3",
+    "cost": 240000,
+    "type": "portal_speed",
+    "value": 0.9,
+    "requires": 11
+  },
+  {
+    "id": 13,
+    "name": "Lucky Portal 2",
+    "cost": 410000,
+    "type": "portal_luck",
+    "value": 1.15,
+    "requires": 12
+  },
+  {
+    "id": 14,
+    "name": "Piggy Bank Boost 3",
+    "cost": 720000,
+    "type": "bank_mult",
+    "value": 1.25,
+    "requires": 13
+  },
+  {
+    "id": 15,
+    "name": "Extra Pedestals 7",
+    "cost": 1300000,
+    "type": "pedestals",
+    "value": 3,
+    "requires": 14
+  },
+  {
+    "id": 16,
+    "name": "Faster Portal 4",
+    "cost": 2200000,
+    "type": "portal_speed",
+    "value": 0.9,
+    "requires": 15
+  },
+  {
+    "id": 17,
+    "name": "Extra Pedestals 8",
+    "cost": 3900000,
+    "type": "pedestals",
+    "value": 3,
+    "requires": 16
+  },
+  {
+    "id": 18,
+    "name": "Lucky Portal 3",
+    "cost": 6800000,
+    "type": "portal_luck",
+    "value": 1.15,
+    "requires": 17
+  },
+  {
+    "id": 19,
+    "name": "Piggy Bank Boost 4",
+    "cost": 12000000,
+    "type": "bank_mult",
+    "value": 1.25,
+    "requires": 18
+  },
+  {
+    "id": 20,
+    "name": "Faster Portal 5",
+    "cost": 21000000,
+    "type": "portal_speed",
+    "value": 0.9,
+    "requires": 19
+  },
+  {
+    "id": 21,
+    "name": "Extra Pedestals 9",
+    "cost": 36000000,
+    "type": "pedestals",
+    "value": 3,
+    "requires": 20
+  },
+  {
+    "id": 22,
+    "name": "Lucky Portal 4",
+    "cost": 63000000,
+    "type": "portal_luck",
+    "value": 1.15,
+    "requires": 21
+  },
+  {
+    "id": 23,
+    "name": "Piggy Bank Boost 5",
+    "cost": 110000000,
+    "type": "bank_mult",
+    "value": 1.25,
+    "requires": 22
+  },
+  {
+    "id": 24,
+    "name": "Faster Portal 6",
+    "cost": 190000000,
+    "type": "portal_speed",
+    "value": 0.9,
+    "requires": 23
+  },
+  {
+    "id": 25,
+    "name": "Lucky Portal 5",
+    "cost": 340000000,
+    "type": "portal_luck",
+    "value": 1.15,
+    "requires": 24
+  },
+  {
+    "id": 26,
+    "name": "Piggy Bank Boost 6",
+    "cost": 600000000,
+    "type": "bank_mult",
+    "value": 1.25,
+    "requires": 25
+  }
+]

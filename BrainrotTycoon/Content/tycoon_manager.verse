@@ -24,36 +24,7 @@ BtBlack:color = color{R := 0.0, G := 0.0, B := 0.0}
 BtGreen:color = color{R := 0.45, G := 1.0, B := 0.35}
 BtRed:color = color{R := 1.0, G := 0.3, B := 0.25}
 
-# ---------- data (temporary in-code table, replaced by data\brainrots.json in stage 4) ----------
-bt_rarity := struct<computes>:
-    Name : string
-    Tint : color
-    Size : float
-
-bt_brainrot_def := struct<computes>:
-    Name : string
-    Rarity : int
-    Price : float
-    Income : float
-    Weight : float
-
-BtRarities : []bt_rarity = array:
-    bt_rarity{Name := "COMMON", Tint := color{R := 0.78, G := 0.78, B := 0.8}, Size := 70.0}
-    bt_rarity{Name := "RARE", Tint := color{R := 0.3, G := 0.95, B := 0.3}, Size := 80.0}
-    bt_rarity{Name := "EPIC", Tint := color{R := 0.3, G := 0.6, B := 1.0}, Size := 95.0}
-    bt_rarity{Name := "LEGENDARY", Tint := color{R := 0.8, G := 0.4, B := 1.0}, Size := 110.0}
-    bt_rarity{Name := "MYTHIC", Tint := color{R := 1.0, G := 0.8, B := 0.1}, Size := 130.0}
-    bt_rarity{Name := "SECRET", Tint := color{R := 1.0, G := 0.35, B := 0.75}, Size := 160.0}
-
-BtDefaultDef:bt_brainrot_def = bt_brainrot_def{Name := "Fiorino Toscano", Rarity := 0, Price := 25.0, Income := 1.0, Weight := 55.0}
-
-BtBrainrots : []bt_brainrot_def = array:
-    BtDefaultDef
-    bt_brainrot_def{Name := "Lirili Larila", Rarity := 1, Price := 150.0, Income := 6.0, Weight := 27.0}
-    bt_brainrot_def{Name := "Brr Brr Patapim", Rarity := 2, Price := 1000.0, Income := 40.0, Weight := 12.0}
-    bt_brainrot_def{Name := "Ballerina Cappuccina", Rarity := 3, Price := 7500.0, Income := 300.0, Weight := 4.5}
-    bt_brainrot_def{Name := "Tung Tung Tung Sahur", Rarity := 4, Price := 60000.0, Income := 2500.0, Weight := 1.4}
-    bt_brainrot_def{Name := "Patryk Kapusteczka", Rarity := 5, Price := 750000.0, Income := 30000.0, Weight := 0.1}
+# Brainrot, upgrade and rebirth tables live in brainrot_data.verse (generated from data/*.json).
 
 GetRarity(Index:int):bt_rarity =
     if (R := BtRarities[Index]) then R else bt_rarity{Name := "?", Tint := BtWhite, Size := 80.0}

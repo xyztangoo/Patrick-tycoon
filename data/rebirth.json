@@ -1,0 +1,11 @@
+{
+  "baseCost": 100000000000,
+  "growth": 3,
+  "multiplier": 1.5,
+  "costBasis": "cash earned during the current run (since last rebirth)",
+  "resets": [
+    "cash",
+    "brainrots",
+    "upgrades"
+  ]
+}
