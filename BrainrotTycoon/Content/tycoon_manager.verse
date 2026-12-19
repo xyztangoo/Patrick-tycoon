@@ -72,12 +72,13 @@ FormatNum(V:float):string =
             set Value = Value / 1000.0
             set Index += 1
         Suffix := if (S := Suffixes[Index]) then S else ""
-        Whole := if (W := Floor[Value]) then W else 0
+        # Work in whole tenths (+epsilon) so 1.2 does not show as 1.1 because of binary floats.
+        Tenths := if (T := Floor[Value * 10.0 + 0.001]) then T else 0
+        Whole := if (W := Floor[(Tenths * 1.0) / 10.0 + 0.001]) then W else 0
         if (Whole >= 100):
             ToString(Whole) + Suffix
         else:
-            Tenth := if (T := Floor[(Value - (Whole * 1.0)) * 10.0]) then T else 0
-            ToString(Whole) + "." + ToString(Tenth) + Suffix
+            ToString(Whole) + "." + ToString(Tenths - Whole * 10) + Suffix
 
 # ---------- HUD helpers ----------
 MakeText(Size:float, InColor:color):text_block =
@@ -269,12 +270,20 @@ tycoon_manager := class(creative_device):
                 PlayerUI.AddWidget(NewHud.Root, player_ui_slot{InputMode := ui_input_mode.None})
                 set Hud = option{NewHud}
             UpdateHud()
+            # An offer may already be waiting at the booth.
+            if (Offer := CurrentOffer?, not Offer.Sold?):
+                BuyButton.SetInteractionText(BtMsg("Buy {Offer.Def.Name} - ${FormatNum(Offer.Def.Price)}"))
+                BuyButton.Enable()
+                if (H := Hud?):
+                    H.ShowOffer(Offer.Def)
             Print("BT: plot owner assigned")
 
     OnPlayerRemoved(Player:player):void =
         if (Owner := MaybeOwner?, Owner = Player):
             set MaybeOwner = false
             set Hud = false
+            BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
+            BuyButton.Disable()
             for (Index -> Slot : Slots, Owned := Slot?):
                 Owned.Visual.RemoveFromParent()
             ResetSlots()
@@ -395,8 +404,9 @@ tycoon_manager := class(creative_device):
             BuyButton.Enable()
         if (H := Hud?):
             H.ShowOffer(Def)
+        # Never wait longer than the portal interval, so two offers cannot share the booth.
         race:
-            Sleep(BoothSeconds)
+            Sleep(Min(BoothSeconds, PortalInterval - 0.5))
             Offer.SoldEvent.Await()
         if (Offer.Sold?):
             if (H := Hud?):
