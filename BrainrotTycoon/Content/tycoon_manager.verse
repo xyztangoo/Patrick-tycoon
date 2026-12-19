@@ -16,6 +16,7 @@ using { /UnrealEngine.com/Temporary/UI }
 
 # ---------- texts ----------
 BtMsg<localizes>(S:string):message = "{S}"
+BtPlotOwnerMsg<localizes>(Who:agent):message = "{Who}'S PLOT"
 
 # ---------- colors ----------
 BtGold:color = color{R := 1.0, G := 0.8, B := 0.1}
@@ -128,6 +129,35 @@ MakeBtHud():bt_hud =
 
 # ---------- Scene Graph entity types ----------
 bt_part_entity<public> := class<concrete>(entity){}
+# Root of one plot (or of the hub, Key = -1); found again by Key after a round restart so parts never stack.
+bt_plot_root<public> := class<concrete>(entity):
+    var Key : int = 0
+
+# Which players already own a plot this round (shared by all tycoon_manager devices).
+bt_registry := class:
+    # PlotIndex -> owner. Each device clears its own entry on OnBegin, so a round restart never leaves stale claims.
+    var Owners : [int]player = map{}
+
+    HasPlot(Player:player)<transacts>:logic =
+        Found := for (Key -> Owner : Owners, Owner = Player):
+            Key
+        if (Found.Length > 0) then true else false
+
+    Release(PlotIndex:int)<transacts>:void =
+        var Kept : [int]player = map{}
+        for (Key -> Owner : Owners, Key <> PlotIndex):
+            if (set Kept[Key] = Owner) {}
+        set Owners = Kept
+
+var BtRegistries : weak_map(session, bt_registry) = map{}
+
+GetBtRegistry()<transacts>:bt_registry =
+    if (Existing := BtRegistries[GetSession()]):
+        Existing
+    else:
+        Created := bt_registry{}
+        if (set BtRegistries[GetSession()] = Created) {}
+        Created
 bt_brainrot_entity<public> := class<concrete>(entity){}
 
 # Material ids for plot parts.
@@ -164,8 +194,8 @@ SetCylinderMat(Mesh:BT.Graybox.SM_GB_Cylinder, Id:int):void =
         5 => set Mesh.M_Body = BT.Graybox.MI_GB_Wood{}
         _ => set Mesh.M_Body = BT.Graybox.MI_GB_White{}
 
-MakeXform(Pos:vector3, Size:vector3):transform =
-    transform{Translation := Pos, Rotation := IdentityRotation(), Scale := Size * 0.01}
+MakeXform(Pos:vector3, Rot:rotation, Size:vector3):transform =
+    transform{Translation := Pos, Rotation := Rot, Scale := Size * 0.01}
 
 # ---------- runtime state ----------
 bt_offer := class<unique>:
@@ -186,6 +216,14 @@ tycoon_manager := class(creative_device):
     @editable BuyButton : button_device = button_device{}
     # Trigger on the piggy bank pad (collects the accumulated cash).
     @editable CollectTrigger : trigger_device = trigger_device{}
+    # Sign above the plot gate (shows the owner's name).
+    @editable OwnerSign : billboard_device = billboard_device{}
+    # Unique per plot (0..5). Exactly one plot builds the shared hub.
+    @editable PlotIndex : int = 0
+    @editable BuildHub : logic = false
+    # Hub centre in world space (the plots face it).
+    @editable HubCenter : vector3 = vector3{}
+    @editable HubRadius : float = 3000.0
     @editable StartCash : float = 60.0
     @editable PortalInterval : float = 4.0
     @editable TravelSeconds : float = 3.0
@@ -211,6 +249,7 @@ tycoon_manager := class(creative_device):
     PedestalColsY : []float = array{-900.0, -450.0, 0.0, 450.0, 900.0}
 
     var Origin : vector3 = vector3{}
+    var PlotRot : rotation = IdentityRotation()
     var PlotRoot : ?entity = false
     var MaybeOwner : ?player = false
     var Hud : ?bt_hud = false
@@ -223,8 +262,13 @@ tycoon_manager := class(creative_device):
 
     OnBegin<override>()<suspends>:void =
         set Origin = GetTransform().Translation
+        set PlotRot = GetTransform().Rotation
+        GetBtRegistry().Release(PlotIndex)
         ResetSlots()
         BuildPlot()
+        if (BuildHub?):
+            BuildHubArea()
+        UpdateSign()
         BuyButton.InteractedWithEvent.Subscribe(OnBuyPressed)
         BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
         BuyButton.Disable()
@@ -235,15 +279,20 @@ tycoon_manager := class(creative_device):
         GetPlayspace().PlayerRemovedEvent().Subscribe(OnPlayerRemoved)
         for (Player : GetPlayspace().GetPlayers()):
             OnPlayerAdded(Player)
-        Print("BT: plot ready, {Slots.Length} pedestals")
+        Print("BT: plot {PlotIndex} ready, {Slots.Length} pedestals")
         spawn{IncomeLoop()}
         PortalLoop()
 
     # ---------- owner ----------
 
+    ToWorld(Local:vector3)<transacts>:vector3 = Origin + PlotRot.RotateVector(Local)
+
     OnPlayerAdded(Player:player):void =
-        if (not MaybeOwner?):
+        Registry := GetBtRegistry()
+        if (not MaybeOwner?, not Registry.HasPlot(Player)?, set Registry.Owners[PlotIndex] = Player):
             set MaybeOwner = option{Player}
+            UpdateSign()
+            spawn{SendOwnerHome(Player)}
             if (PlayerUI := GetPlayerUI[Player]):
                 NewHud := MakeBtHud()
                 PlayerUI.AddWidget(NewHud.Root, player_ui_slot{InputMode := ui_input_mode.None})
@@ -256,20 +305,40 @@ tycoon_manager := class(creative_device):
                 BuyButton.Enable()
                 if (H := Hud?):
                     H.ShowOffer(Offer.Def)
-            Print("BT: plot owner assigned")
+            Print("BT: plot {PlotIndex} owner assigned")
 
     OnPlayerRemoved(Player:player):void =
         if (Owner := MaybeOwner?, Owner = Player):
-            SaveNow()
+            # PlayerRemovedEvent: IsActive may already fail, so save without that check.
+            SaveFor(Owner)
+            GetBtRegistry().Release(PlotIndex)
             set MaybeOwner = false
             set Hud = false
+            UpdateSign()
             BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
             BuyButton.Disable()
             for (Index -> Slot : Slots, Owned := Slot?):
                 Owned.Visual.RemoveFromParent()
             ResetSlots()
-            for (Other : GetPlayspace().GetPlayers(), Other <> Player):
+            # A player still waiting for a plot (more players than plots) takes this one.
+            for (Other : GetPlayspace().GetPlayers(), Other <> Player, not MaybeOwner?):
                 OnPlayerAdded(Other)
+
+    UpdateSign():void =
+        if (Owner := MaybeOwner?):
+            OwnerSign.SetText(BtPlotOwnerMsg(Owner))
+        else:
+            OwnerSign.SetText(BtMsg("FREE PLOT - WALK IN TO CLAIM"))
+
+    # Teleports the new owner to their plot entrance once their character exists.
+    SendOwnerHome(Player:player)<suspends>:void =
+        for (Attempt := 1..40):
+            if (Character := Player.GetFortCharacter[]):
+                Sleep(0.5)
+                if (Character.TeleportTo[ToWorld(vector3{X := -900.0, Y := -650.0, Z := FloorTop + 120.0}), PlotRot]):
+                    return
+            Sleep(0.25)
+        Print("BT: WARNING - could not teleport the owner of plot {PlotIndex}")
 
     ResetSlots():void =
         EmptySlot : ?bt_owned = false
@@ -287,6 +356,9 @@ tycoon_manager := class(creative_device):
     # Writes the owner's progress (called after every purchase/collect and every 10 s).
     SaveNow():void =
         if (Player := MaybeOwner?, Player.IsActive[]):
+            SaveFor(Player)
+
+    SaveFor(Player:player):void =
             Old := if (Existing := BtSaves[Player]) then Existing else bt_save{}
             CurCash := Cash
             CurBank := Bank
@@ -412,7 +484,7 @@ tycoon_manager := class(creative_device):
         Col := Index - Row * Cols
         X := if (V := PedestalRowsX[Row]) then V else 0.0
         Y := if (V := PedestalColsY[Col]) then V else 0.0
-        Origin + vector3{X := X, Y := Y, Z := PedestalTop}
+        ToWorld(vector3{X := X, Y := Y, Z := PedestalTop})
 
     OnBuyPressed(Agent:agent):void =
         if (not IsOwner[Agent]):
@@ -438,7 +510,7 @@ tycoon_manager := class(creative_device):
 
     # ---------- portal + conveyor ----------
 
-    ConveyorPos(Y:float):vector3 = Origin + vector3{X := ConveyorX, Y := Y, Z := BeltTop}
+    ConveyorPos(Y:float):vector3 = ToWorld(vector3{X := ConveyorX, Y := Y, Z := BeltTop})
     BoothPos():vector3 = ConveyorPos(BoothY)
 
     RollBrainrot():bt_brainrot_def =
@@ -455,9 +527,12 @@ tycoon_manager := class(creative_device):
 
     PortalLoop()<suspends>:void =
         loop:
-            Def := RollBrainrot()
-            spawn{RunConveyor(Def)}
-            Sleep(PortalInterval)
+            if (MaybeOwner?):
+                Def := RollBrainrot()
+                spawn{RunConveyor(Def)}
+                Sleep(PortalInterval)
+            else:
+                Sleep(1.0)
 
     RunConveyor(Def:bt_brainrot_def)<suspends>:void =
         Visual := SpawnBrainrotVisual(Def, ConveyorPos(ConveyorStartY))
@@ -490,10 +565,11 @@ tycoon_manager := class(creative_device):
 
     # Moves an entity in a straight line with the keyframed movement component (smooth on clients).
     MoveBetween(Visual:entity, From:vector3, To:vector3, Seconds:float)<suspends>:void =
-        Visual.SetGlobalTransform(FromTransform(transform{Translation := From, Rotation := IdentityRotation(), Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+        Visual.SetGlobalTransform(FromTransform(transform{Translation := From, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
         if (Mover := Visual.GetComponent[keyframed_movement_component]):
             Delta := keyframed_movement_delta:
-                Transform := FromTransform(transform{Translation := To - From, Rotation := IdentityRotation(), Scale := vector3{X := 0.0, Y := 0.0, Z := 0.0}})
+                # Keyframe deltas are in the entity's local frame: undo the plot rotation.
+                Transform := FromTransform(transform{Translation := PlotRot.Invert().RotateVector(To - From), Rotation := IdentityRotation(), Scale := vector3{X := 0.0, Y := 0.0, Z := 0.0}})
                 Duration := Seconds
                 Easing := linear_easing_function{}
             Mover.SetKeyframes(array{Delta}, oneshot_keyframed_movement_playback_mode{})
@@ -501,7 +577,7 @@ tycoon_manager := class(creative_device):
             Sleep(Seconds)
         else:
             Sleep(Seconds)
-        Visual.SetGlobalTransform(FromTransform(transform{Translation := To, Rotation := IdentityRotation(), Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+        Visual.SetGlobalTransform(FromTransform(transform{Translation := To, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
 
     # Graybox brainrot: rarity-colored body with cartoon eyes facing the player side (-X).
     SpawnBrainrotVisual(Def:bt_brainrot_def, At:vector3):entity =
@@ -509,7 +585,7 @@ tycoon_manager := class(creative_device):
         Root.AddComponents(array{keyframed_movement_component{Entity := Root}})
         if (Plot := PlotRoot?):
             Plot.AddEntities(array{Root})
-        Root.SetGlobalTransform(FromTransform(transform{Translation := At, Rotation := IdentityRotation(), Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+        Root.SetGlobalTransform(FromTransform(transform{Translation := At, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
         S := GetRarity(Def.Rarity).Size
         EyeY := S * 0.22
         EyeZ := S * 0.66
@@ -527,7 +603,7 @@ tycoon_manager := class(creative_device):
         Mesh := BT.Graybox.SM_GB_Box{Entity := Part}
         Part.AddComponents(array{Mesh})
         Parent.AddEntities(array{Part})
-        Part.SetLocalTransform(FromTransform(MakeXform(LocalPos, Size)))
+        Part.SetLocalTransform(FromTransform(MakeXform(LocalPos, IdentityRotation(), Size)))
         set Mesh.Collidable = false
         SetBoxMat(Mesh, Mat)
 
@@ -539,7 +615,7 @@ tycoon_manager := class(creative_device):
             Mesh := BT.Graybox.SM_GB_Box{Entity := Part}
             Part.AddComponents(array{Mesh})
             Plot.AddEntities(array{Part})
-            Part.SetGlobalTransform(FromTransform(MakeXform(Origin + Pos, Size)))
+            Part.SetGlobalTransform(FromTransform(MakeXform(ToWorld(Pos), PlotRot, Size)))
             SetBoxMat(Mesh, Mat)
 
     AddCylinder(Pos:vector3, Size:vector3, Mat:int):void =
@@ -548,16 +624,16 @@ tycoon_manager := class(creative_device):
             Mesh := BT.Graybox.SM_GB_Cylinder{Entity := Part}
             Part.AddComponents(array{Mesh})
             Plot.AddEntities(array{Part})
-            Part.SetGlobalTransform(FromTransform(MakeXform(Origin + Pos, Size)))
+            Part.SetGlobalTransform(FromTransform(MakeXform(ToWorld(Pos), PlotRot, Size)))
             SetCylinderMat(Mesh, Mat)
 
     BuildPlot():void =
         if (Sim := GetSimulationEntity[]):
-            for (Old : Sim.FindDescendantEntities(bt_part_entity)):
+            for (Old : Sim.FindDescendantEntities(bt_plot_root), Old.Key = PlotIndex):
                 Old.RemoveFromParent()
-            Root := bt_part_entity{}
+            Root := bt_plot_root{Key := PlotIndex}
             Sim.AddEntities(array{Root})
-            Root.SetGlobalTransform(FromTransform(transform{Translation := Origin, Rotation := IdentityRotation(), Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+            Root.SetGlobalTransform(FromTransform(transform{Translation := Origin, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
             set PlotRoot = option{Root}
         else:
             Print("BT: WARNING - no simulation entity, plot not built")
@@ -565,7 +641,15 @@ tycoon_manager := class(creative_device):
         # Floor 30 x 24 m and a low wooden fence.
         AddBox(vector3{}, vector3{X := 3000.0, Y := 2400.0, Z := FloorTop}, BtMatGrass)
         AddBox(vector3{X := 1485.0, Y := 0.0, Z := FloorTop}, vector3{X := 30.0, Y := 2400.0, Z := 60.0}, BtMatWood)
-        AddBox(vector3{X := -1485.0, Y := 0.0, Z := FloorTop}, vector3{X := 30.0, Y := 2400.0, Z := 60.0}, BtMatWood)
+        AddBox(vector3{X := -1485.0, Y := -750.0, Z := FloorTop}, vector3{X := 30.0, Y := 900.0, Z := 60.0}, BtMatWood)
+        AddBox(vector3{X := -1485.0, Y := 750.0, Z := FloorTop}, vector3{X := 30.0, Y := 900.0, Z := 60.0}, BtMatWood)
+        # Gate towards the hub and a bridge reaching the hub floor.
+        AddBox(vector3{X := -1485.0, Y := -330.0, Z := FloorTop}, vector3{X := 60.0, Y := 60.0, Z := 420.0}, BtMatWood)
+        AddBox(vector3{X := -1485.0, Y := 330.0, Z := FloorTop}, vector3{X := 60.0, Y := 60.0, Z := 420.0}, BtMatWood)
+        AddBox(vector3{X := -1485.0, Y := 0.0, Z := FloorTop + 420.0}, vector3{X := 60.0, Y := 720.0, Z := 60.0}, BtMatWood)
+        BridgeStart := -1500.0
+        BridgeEnd := -(Distance(Origin, HubCenter) - HubRadius) - 40.0
+        AddBox(vector3{X := (BridgeStart + BridgeEnd) * 0.5, Y := 0.0, Z := 0.0}, vector3{X := BridgeStart - BridgeEnd, Y := 600.0, Z := FloorTop}, BtMatWood)
         AddBox(vector3{X := 0.0, Y := 1185.0, Z := FloorTop}, vector3{X := 3000.0, Y := 30.0, Z := 60.0}, BtMatWood)
         AddBox(vector3{X := 0.0, Y := -1185.0, Z := FloorTop}, vector3{X := 3000.0, Y := 30.0, Z := 60.0}, BtMatWood)
         # Conveyor belt with white rails.
@@ -589,3 +673,38 @@ tycoon_manager := class(creative_device):
             AddCylinder(vector3{X := X, Y := Y, Z := FloorTop}, vector3{X := 170.0, Y := 170.0, Z := PedestalTop - FloorTop}, BtMatWhite)
         # Piggy bank pad.
         AddCylinder(vector3{X := -1150.0, Y := 0.0, Z := FloorTop}, vector3{X := 240.0, Y := 240.0, Z := 8.0}, BtMatGold)
+
+    # ---------- shared hub (built by the plot with BuildHub = true) ----------
+
+    AddHubPart(Root:entity, Pos:vector3, Size:vector3, Mat:int, IsRound:logic):void =
+        Part := bt_part_entity{}
+        if (IsRound?):
+            Mesh := BT.Graybox.SM_GB_Cylinder{Entity := Part}
+            Part.AddComponents(array{Mesh})
+            SetCylinderMat(Mesh, Mat)
+        else:
+            Mesh := BT.Graybox.SM_GB_Box{Entity := Part}
+            Part.AddComponents(array{Mesh})
+            SetBoxMat(Mesh, Mat)
+        Root.AddEntities(array{Part})
+        Part.SetGlobalTransform(FromTransform(MakeXform(HubCenter + Pos, IdentityRotation(), Size)))
+
+    BuildHubArea():void =
+        if (Sim := GetSimulationEntity[]):
+            for (Old : Sim.FindDescendantEntities(bt_plot_root), Old.Key = -1):
+                Old.RemoveFromParent()
+            Root := bt_plot_root{Key := -1}
+            Sim.AddEntities(array{Root})
+            Root.SetGlobalTransform(FromTransform(transform{Translation := HubCenter, Rotation := IdentityRotation(), Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+            D := HubRadius * 2.0
+            # Round plaza with a stone ring, a centre fountain (future Patryk statue) and four lamp posts.
+            AddHubPart(Root, vector3{}, vector3{X := D, Y := D, Z := FloorTop}, BtMatWhite, true)
+            AddHubPart(Root, vector3{}, vector3{X := D * 0.55, Y := D * 0.55, Z := FloorTop + 4.0}, BtMatGrass, true)
+            AddHubPart(Root, vector3{}, vector3{X := 700.0, Y := 700.0, Z := FloorTop + 60.0}, BtMatWood, true)
+            AddHubPart(Root, vector3{}, vector3{X := 560.0, Y := 560.0, Z := FloorTop + 66.0}, BtMatPortal, true)
+            AddHubPart(Root, vector3{}, vector3{X := 160.0, Y := 160.0, Z := 420.0}, BtMatWhite, true)
+            AddHubPart(Root, vector3{X := 0.0, Y := 0.0, Z := 420.0}, vector3{X := 260.0, Y := 260.0, Z := 260.0}, BtMatGold, false)
+            for (Lamp : array{vector3{X := 1200.0, Y := 0.0, Z := 0.0}, vector3{X := -1200.0, Y := 0.0, Z := 0.0}, vector3{X := 0.0, Y := 1200.0, Z := 0.0}, vector3{X := 0.0, Y := -1200.0, Z := 0.0}}):
+                AddHubPart(Root, Lamp, vector3{X := 40.0, Y := 40.0, Z := 380.0}, BtMatDark, true)
+                AddHubPart(Root, Lamp + vector3{X := 0.0, Y := 0.0, Z := 380.0}, vector3{X := 90.0, Y := 90.0, Z := 60.0}, BtMatGold, false)
+            Print("BT: hub built")
