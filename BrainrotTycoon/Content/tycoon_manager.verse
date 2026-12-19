@@ -95,13 +95,13 @@ bt_hud := class:
         OfferName.SetVisibility(widget_visibility.Collapsed)
         OfferInfo.SetVisibility(widget_visibility.Collapsed)
 
-    Flash(Text:string, InColor:color)<suspends>:void =
+    Flash(Text:string, InColor:color, Seconds:float)<suspends>:void =
         set FlashVersion += 1
         MyVersion := FlashVersion
         FlashText.SetText(BtMsg(Text))
         FlashText.SetTextColor(InColor)
         FlashText.SetVisibility(widget_visibility.Visible)
-        Sleep(1.6)
+        Sleep(Seconds)
         if (FlashVersion = MyVersion):
             FlashText.SetVisibility(widget_visibility.Collapsed)
 
@@ -177,6 +177,8 @@ bt_offer := class<unique>:
 bt_owned := class:
     Def : bt_brainrot_def
     Visual : entity
+    Tier : int = 0
+    Mutation : int = 0
 
 tycoon_manager := class(creative_device):
 
@@ -190,6 +192,12 @@ tycoon_manager := class(creative_device):
     @editable BoothSeconds : float = 3.5
     # Testing aid: multiplies all income (keep 1.0 for real play).
     @editable IncomeMultiplier : float = 1.0
+    # Offline income is paid for at most this many hours away.
+    @editable OfflineCapHours : float = 8.0
+    # Testing aid: wipe the owner's save when they join (keep false for real play).
+    @editable ResetSaveOnJoin : logic = false
+    # Testing aid: a brand-new save starts with this many random brainrots on the pedestals (keep 0 for real play).
+    @editable DevStarterBrainrots : int = 0
 
     # Layout (cm, relative to this device; the plot floor top is at +20).
     FloorTop : float = 20.0
@@ -208,6 +216,8 @@ tycoon_manager := class(creative_device):
     var Hud : ?bt_hud = false
     var Cash : float = 0.0
     var Bank : float = 0.0
+    var RunEarned : float = 0.0
+    var LifetimeEarned : float = 0.0
     var Slots : []?bt_owned = array{}
     var CurrentOffer : ?bt_offer = false
 
@@ -234,12 +244,11 @@ tycoon_manager := class(creative_device):
     OnPlayerAdded(Player:player):void =
         if (not MaybeOwner?):
             set MaybeOwner = option{Player}
-            set Cash = StartCash
-            set Bank = 0.0
             if (PlayerUI := GetPlayerUI[Player]):
                 NewHud := MakeBtHud()
                 PlayerUI.AddWidget(NewHud.Root, player_ui_slot{InputMode := ui_input_mode.None})
                 set Hud = option{NewHud}
+            LoadSave(Player)
             UpdateHud()
             # An offer may already be waiting at the booth.
             if (Offer := CurrentOffer?, not Offer.Sold?):
@@ -251,6 +260,7 @@ tycoon_manager := class(creative_device):
 
     OnPlayerRemoved(Player:player):void =
         if (Owner := MaybeOwner?, Owner = Player):
+            SaveNow()
             set MaybeOwner = false
             set Hud = false
             BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
@@ -268,6 +278,76 @@ tycoon_manager := class(creative_device):
             set NewSlots += array{EmptySlot}
         set Slots = NewSlots
 
+    # ---------- save / load ----------
+
+    EncodeSlots():[]int =
+        for (Slot : Slots):
+            if (Owned := Slot?) then EncodeOwned(Owned.Def.Id, Owned.Tier, Owned.Mutation) else 0
+
+    # Writes the owner's progress (called after every purchase/collect and every 10 s).
+    SaveNow():void =
+        if (Player := MaybeOwner?, Player.IsActive[]):
+            Old := if (Existing := BtSaves[Player]) then Existing else bt_save{}
+            CurCash := Cash
+            CurBank := Bank
+            CurRun := RunEarned
+            CurLife := LifetimeEarned
+            CurOwned := EncodeSlots()
+            Now := GetSecondsSinceEpoch()
+            NewSave := bt_save:
+                Version := BtCurrentSaveVersion
+                Cash := CurCash
+                Bank := CurBank
+                RunEarned := CurRun
+                LifetimeEarned := CurLife
+                Owned := CurOwned
+                Upgrades := Old.Upgrades
+                Rebirths := Old.Rebirths
+                DexBits := Old.DexBits
+                LastSeen := Now
+                DailyStreak := Old.DailyStreak
+                LastDaily := Old.LastDaily
+                QuestState := Old.QuestState
+                Settings := Old.Settings
+            if (set BtSaves[Player] = NewSave) {}
+
+    # Restores cash and pedestals, then pays offline income into the piggy bank.
+    LoadSave(Player:player):void =
+        set Cash = StartCash
+        set Bank = 0.0
+        set RunEarned = 0.0
+        set LifetimeEarned = 0.0
+        if (ResetSaveOnJoin?):
+            if (set BtSaves[Player] = bt_save{}) {}
+            Print("BT: save wiped (ResetSaveOnJoin)")
+        if (Save := BtSaves[Player], Save.LastSeen > 0.0):
+            set Cash = Save.Cash
+            set Bank = Save.Bank
+            set RunEarned = Save.RunEarned
+            set LifetimeEarned = Save.LifetimeEarned
+            var Restored : int = 0
+            for (Index -> Code : Save.Owned, Code > 0, Index < Slots.Length):
+                if (Def := FindDef(DecodeId(Code))?):
+                    Visual := SpawnBrainrotVisual(Def, SlotPosition(Index))
+                    Owned := bt_owned{Def := Def, Visual := Visual, Tier := DecodeTier(Code), Mutation := DecodeMutation(Code)}
+                    if (set Slots[Index] = option{Owned}):
+                        set Restored += 1
+            Away := GetSecondsSinceEpoch() - Save.LastSeen
+            Capped := Clamp(Away, 0.0, OfflineCapHours * 3600.0)
+            Earned := TotalIncome() * Capped
+            Print("BT: save loaded - {Restored} brainrots, away {FormatDuration(Away)}, offline +{FormatNum(Earned)}")
+            if (Earned >= 1.0 and Away >= 30.0):
+                set Bank += Earned
+                if (H := Hud?):
+                    spawn{H.Flash("WELCOME BACK! +${FormatNum(Earned)} in {FormatDuration(Capped)}", BtGold, 5.0)}
+        else:
+            Print("BT: new player - fresh save")
+            for (Index -> Slot : Slots, Index < DevStarterBrainrots):
+                Def := RollBrainrot()
+                Visual := SpawnBrainrotVisual(Def, SlotPosition(Index))
+                if (set Slots[Index] = option{bt_owned{Def := Def, Visual := Visual}}) {}
+        SaveNow()
+
     IsOwner(Agent:agent)<transacts><decides>:void =
         Owner := MaybeOwner?
         Player := player[Agent]
@@ -282,11 +362,16 @@ tycoon_manager := class(creative_device):
         Sum * IncomeMultiplier
 
     IncomeLoop()<suspends>:void =
+        var Ticks : int = 0
         loop:
             Sleep(0.25)
             if (MaybeOwner?):
                 set Bank += TotalIncome() * 0.25
             UpdateHud()
+            set Ticks += 1
+            if (Ticks >= 40):
+                set Ticks = 0
+                SaveNow()
 
     UpdateHud():void =
         if (H := Hud?):
@@ -296,7 +381,7 @@ tycoon_manager := class(creative_device):
 
     FlashOwner(Text:string, InColor:color):void =
         if (H := Hud?):
-            spawn{H.Flash(Text, InColor)}
+            spawn{H.Flash(Text, InColor, 1.6)}
 
     OnCollectTriggered(MaybeAgent:?agent):void =
         if (Agent := MaybeAgent?, IsOwner[Agent]):
@@ -304,8 +389,11 @@ tycoon_manager := class(creative_device):
                 Amount := Bank
                 set Cash += Amount
                 set Bank = 0.0
+                set RunEarned += Amount
+                set LifetimeEarned += Amount
                 FlashOwner("+${FormatNum(Amount)}", BtGold)
                 UpdateHud()
+                SaveNow()
 
     FirstFreeSlot()<transacts>:?int =
         for (Index -> Slot : Slots, not Slot?):
@@ -339,6 +427,7 @@ tycoon_manager := class(creative_device):
                 FlashOwner("{Offer.Def.Name}!", GetRarity(Offer.Def.Rarity).Tint)
                 spawn{MoveBetween(Offer.Visual, BoothPos(), SlotPosition(SlotIndex), 0.9)}
                 UpdateHud()
+                SaveNow()
             else:
                 FlashOwner("ALL PEDESTALS ARE FULL", BtRed)
 
