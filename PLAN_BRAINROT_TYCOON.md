@@ -1,4 +1,4 @@
-# PLAN: BRAINROT TYCOON (roboczo: „PATRYK TYCOON”)
+# PLAN: BRAINROT TYCOON
 
 Stan na 2026-12-19. Na podstawie researchu: gatunek tycoon w Fortnite, katalog postaci brainrot, możliwości techniczne UEFN/Verse.
 Każdy etap: **cel → zadania → „zrobione gdy” → prompt startowy** (po angielsku, dla mnie; wystarczy napisać „zrób etap X”).
@@ -72,7 +72,7 @@ aż do legendarnego Patryka Kapusteczki.*
 - **Ranking** na billboardzie w hubie: najbogatsi / najwięcej rebirthów.
 
 ### 1.4 Społeczność (bez wkurzania)
-- 8 działek wokół wspólnego **Hubu** (sklep, ranking, Brainrotdex, event, tańcząca maskotka Patryka).
+- **6 działek** wokół wspólnego **Hubu** (sklep, ranking, Brainrotdex, event, tańcząca maskotka Patryka).
 - Można **odwiedzać i oglądać** cudze bazy (pochwalenie się mutacjami).
 - **BEZ KRADZIEŻY I RAJDÓW — decyzja ostateczna (2026-12-19).** Gra jest w pełni pokojowa: nikt nie może ruszyć cudzej bazy
   ani postaci. (Grief zabija retencję, *Droid Tycoon* był na szczycie bez PvP.) Rywalizacja = ranking, kolekcja, mutacje na pokaz.
@@ -99,7 +99,7 @@ Szanse i dochody to punkt startowy — etap 4 to symulacja ekonomii (czas do 1. 
 | 3 | Szary prototyp 1 działki | portal → taśma → kup → cokół → skarbonka → HUD $ (kostki zamiast postaci) |
 | 4 | Ekonomia + tabela postaci | plik danych + symulator; zbalansowane ceny/dochody |
 | 5 | Zapis postępu + offline | wychodzisz i wracasz — wszystko jest |
-| 6 | 8 działek + Hub | zajmowanie, zwalnianie po wyjściu, odwiedzanie |
+| 6 | 6 działek + Hub | zajmowanie, zwalnianie po wyjściu, odwiedzanie |
 | 7 | Rozbudowa bazy (przyciski) | cokoły, piętra, ulepszenia portalu |
 | 8 | Merge + mutacje + Brainrotdex | pętla godzinowa |
 | 9 | Rebirth + światy | pętla długa |
@@ -120,8 +120,8 @@ Etapy 10–12 (grafika/dźwięk) mogą iść równolegle z 3–9 (logika na kost
 
 ### ETAP 1 — Decyzje (Ty, jedną wiadomością)
 1. ~~Patryk~~ — **ustalone: zając Petryk z kapustą** (sekcja 0.2).
-2. Działki: **8** (rekomendacja: pełny serwer, ale pamięć OK) czy 6?
-3. Nazwa na start: „BRAINROT TYCOON” czy „PATRYK TYCOON” / „KAPUSTECZKA TYCOON”?
+2. ~~Działki~~ — **ustalone: 6 działek (6 graczy na serwer).**
+3. ~~Nazwa~~ — **ustalone: BRAINROT TYCOON.**
 4. ~~Kradzież~~ — **zdecydowane: brak kradzieży.**
 
 ### ETAP 2 — Nowy projekt
@@ -158,12 +158,12 @@ Tylko kostki i proste kształty — sprawdzamy, czy pętla jest fajna, zanim zro
 
 > **Prompt (Etap 5):** `Add persistence: one weak_map(player, player_save) with a <persistable><final> class (fields in PLAN stage 5, Version=1, every field defaulted, compact int encoding for owned brainrots), load on join (create default for new players), save every 30 s and on leave, rebuild the plot from save, offline income from GetSecondsSinceEpoch capped at 8 h with a welcome-back popup. Guard array sizes (FitsInPlayerMap if present in the digest). Test by restarting the session twice. Sonnet review focusing on persistence compatibility rules. Commit.`
 
-### ETAP 6 — 8 działek + Hub
-- 8 wysp-działek po okręgu wokół Hubu; „Zajmij działkę” (albo auto-przydział przy wejściu), zwolnienie i wyczyszczenie po wyjściu.
+### ETAP 6 — 6 działek + Hub
+- 6 wysp-działek po okręgu (co 60°) wokół Hubu; „Zajmij działkę” (albo auto-przydział przy wejściu), zwolnienie i wyczyszczenie po wyjściu.
 - Teleporty Hub ↔ działka, napis z nickiem właściciela nad bramą.
 - **Zrobione gdy:** 2 graczy (Ty + kolega) mają osobne działki, wszystko działa niezależnie.
 
-> **Prompt (Etap 6):** `Scale to 8 plots: duplicate the plot layout around a central hub via MCP (transform math in engine XYZ), make tycoon_manager hold []plot built from editable device arrays, auto-assign a free plot on join (or claim pad), release/reset on PlayerRemovedEvent, owner name billboard, hub<->plot teleporters. Check memory budget (Project size / Memory Calculation). Test with 2 clients if available, else solo + log. Commit.`
+> **Prompt (Etap 6):** `Scale to 6 plots (60 degrees apart): duplicate the plot layout around a central hub via MCP (transform math in engine XYZ), make tycoon_manager hold []plot built from editable device arrays, auto-assign a free plot on join (or claim pad), release/reset on PlayerRemovedEvent, owner name billboard, hub<->plot teleporters. Check memory budget (Project size / Memory Calculation). Test with 2 clients if available, else solo + log. Commit.`
 
 ### ETAP 7 — Rozbudowa bazy
 - Ścieżka przycisków jak w klasycznym tycoonie: +cokoły (10→40), piętro 2 i 3, szybszy portal, lepsze szanse portalu (+Rare/+Epic), mnożnik skarbonki, auto-zbieranie, dekoracje.
@@ -188,7 +188,7 @@ Tylko kostki i proste kształty — sprawdzamy, czy pętla jest fajna, zanim zro
 
 ### ETAP 10 — Modele postaci
 **Narzędzia:** generator obrazów (koncept) → **Meshy / Tripo** (image-to-3D; sprawdź licencję komercyjną planu) → **Blender 5.3** (`D:\AI\Apliakcje do ai\blender`, ja skryptem: czyszczenie, ~8–12k tris, skala, pivot na dole, 1 materiał 1024 px, FBX) → UEFN.
-Animacja: na start **tanie ruchy w Verse** (podskakiwanie, kołysanie, obrót, „taniec” skalą) — 40 postaci na działkę × 8 działek to dużo; szkielety i prawdziwe animacje tylko dla Patryka-maskotki w Hubie.
+Animacja: na start **tanie ruchy w Verse** (podskakiwanie, kołysanie, obrót, „taniec” skalą) — 40 postaci na działkę × 6 działek to dużo; szkielety i prawdziwe animacje tylko dla Patryka-maskotki w Hubie.
 **Szablon promptu (obrazek/3D):**
 ```
 Stylized cartoon 3D game character, full body, <OPIS>, cute chunky proportions, big expressive eyes,
@@ -249,7 +249,7 @@ Checklista: solo (szybki test z mnożnikiem ×100 w trybie DEV), 2+ graczy, rest
 ## 4. Ryzyka
 | Ryzyko | Plan B |
 |---|---|
-| Wydajność: 8 działek × 40 postaci | limit cokołów, wspólne meshe/materiały, proste modele, mniej ruchu dla dalekich działek |
+| Wydajność: 6 działek × 40 postaci | limit cokołów, wspólne meshe/materiały, proste modele, mniej ruchu dla dalekich działek |
 | Zmiana zapisu po publikacji psuje dane | pole `Version`, tylko dodawanie pól z wartością domyślną, testy migracji przed każdą aktualizacją |
 | Prawa do brainrotów (spór Tung Tung Sahur) | neutralne nazwy assetów + jedna tabela nazw → podmiana; Patryk jest nasz |
 | Za płytko na start (klony umierają) | wersja 1.0 dopiero z merge + mutacjami + Dex + rebirth + offline |
