@@ -23,10 +23,10 @@ Każdy etap: **cel → zadania → „zrobione gdy” → prompt startowy** (po 
   wygenerowane przez AI. **Uwaga prawna:** trwa spór o prawa do Tung Tung Sahur (firma Mementum reprezentuje część twórców, pozwała twórców
   *Steal a Brainrot*). Zgodnie z wcześniejszą decyzją: **budujemy na oryginałach, nazwy w jednej tabeli, assety pod neutralnymi nazwami** —
   podmiana na końcu, jeśli trzeba.
-- **„Patryk Kapusteczka” — nie istnieje w internecie jako brainrot.** To szansa: robimy z niego **NASZĄ WŁASNĄ, autorską postać**
-  (100% praw po naszej stronie) — maskotkę gry, najrzadszego brainrota „SECRET” i twarz miniaturki. Propozycja wyglądu:
-  *chłopak z główką kapusty zamiast głowy, liście jak fryzura, wielkie oczy, dresik, łańcuch z marchewką; okrzyk „KA-PU-STECZ-KA!”*.
-  **Do potwierdzenia przez Ciebie** — może masz w głowie konkretny wygląd/klip.
+- **„Patryk Kapusteczka” = ZAJĄC Petryk** (viralowy shorts „Petryk 🐇 #rabbit #ukraine #meme”, kanał Rasta Ranks, youtube.com/shorts/ihKC20DioXY):
+  ogromny brązowy zając szarak, który **siedzi wyprostowany jak człowiek** na kanapie, z gigantycznymi uszami. „Kapusteczka” → kocha kapustę.
+  W grze: **maskotka i najrzadszy brainrot SECRET** — stylizowany, kreskówkowy zając (nie kopia zdjęcia), siedzi/stoi jak człowiek,
+  w łapkach główka kapusty, okrzyk „KA-PU-STECZ-KA!”. **Bez dziecka z filmu i bez kadrów z nagrania** (prawdziwa osoba, nieletni).
 
 ### 0.3 Technika (potwierdzone w API naszej wersji UEFN)
 | Potrzeba | Jak | Limity |
@@ -119,7 +119,7 @@ Etapy 10–12 (grafika/dźwięk) mogą iść równolegle z 3–9 (logika na kost
 ## 3. Etapy szczegółowo
 
 ### ETAP 1 — Decyzje (Ty, jedną wiadomością)
-1. Patryk Kapusteczka: zatwierdzasz mój wygląd z 0.2 czy masz własny pomysł/klip?
+1. ~~Patryk~~ — **ustalone: zając Petryk z kapustą** (sekcja 0.2).
 2. Działki: **8** (rekomendacja: pełny serwer, ale pamięć OK) czy 6?
 3. Nazwa na start: „BRAINROT TYCOON” czy „PATRYK TYCOON” / „KAPUSTECZKA TYCOON”?
 4. ~~Kradzież~~ — **zdecydowane: brak kradzieży.**
@@ -195,7 +195,7 @@ Stylized cartoon 3D game character, full body, <OPIS>, cute chunky proportions, 
 Fortnite-like art style, clean bold shapes, hand-painted PBR textures, bright saturated colors,
 standing idle pose, feet on the ground, front view, centered, plain white background, no text, no logos
 ```
-Patryk Kapusteczka `<OPIS>` = `a boy whose head is a fresh green cabbage with leafy hair, huge shiny cartoon eyes, wide grin, blue tracksuit with white stripes, gold chain with a carrot pendant, white sneakers`.
+Patryk Kapusteczka `<OPIS>` = `a giant brown European hare sitting upright like a human, enormous tall ears with dark tips, fluffy white belly, big glossy cartoon eyes, calm proud expression, holding a fresh green cabbage in its front paws`.
 - **Zrobione gdy:** 24 postacie + Patryk w grze, każda < 12k tris, wspólny styl, budżet pamięci OK.
 
 > **Prompt (Etap 10):** `Character pipeline. For every brainrot in data\brainrots.json write an image/3D prompt (template in PLAN stage 10, appearance from the research catalogue) into assets\characters\PROMPTS.md. When raw models appear in assets\characters\raw\ (glb/fbx from Meshy/Tripo), run tools\blender_cleanup.py headless (write it if missing: join, decimate to 10k tris, origin bottom-center, height per rarity 120-220 cm, bake single 1024 BaseColor+ORM+Normal, FBX), import to UEFN /BT/Characters as SM_BR_<id> (neutral ids), hook into the brainrot table, render a lineup with RenderLevelPOVs, iterate. Add Verse idle motion (bob/sway/rotate per rarity). Commit.`
