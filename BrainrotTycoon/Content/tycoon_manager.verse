@@ -384,6 +384,38 @@ tycoon_manager := class(creative_device):
         vector3{X := -650.0, Y := -990.0, Z := 0.0}
         vector3{X := -650.0, Y := 1320.0, Z := 0.0}
         vector3{X := -650.0, Y := -1320.0, Z := 0.0}
+        # 36..47: Second Floor deck (Z = height above the ground floor).
+        vector3{X := -650.0, Y := -165.0, Z := 380.0}
+        vector3{X := -650.0, Y := 165.0, Z := 380.0}
+        vector3{X := -300.0, Y := -165.0, Z := 380.0}
+        vector3{X := -300.0, Y := 165.0, Z := 380.0}
+        vector3{X := -650.0, Y := -495.0, Z := 380.0}
+        vector3{X := -650.0, Y := 495.0, Z := 380.0}
+        vector3{X := -300.0, Y := -495.0, Z := 380.0}
+        vector3{X := -300.0, Y := 495.0, Z := 380.0}
+        vector3{X := -650.0, Y := -825.0, Z := 380.0}
+        vector3{X := -650.0, Y := 825.0, Z := 380.0}
+        vector3{X := -300.0, Y := -825.0, Z := 380.0}
+        vector3{X := -300.0, Y := 825.0, Z := 380.0}
+        # 48..50: VIP Island (Mythic / Secret only, x2 income).
+        vector3{X := 1050.0, Y := 2300.0, Z := 0.0}
+        vector3{X := 1050.0, Y := 2050.0, Z := 0.0}
+        vector3{X := 1050.0, Y := 2550.0, Z := 0.0}
+    # Island expansions (upgrade Kind 5, Value = zone id) - stage 11A.
+    ZoneGarden : int = 1
+    ZoneDeck : int = 2
+    ZoneVip : int = 3
+    GroundSlotCount : int = 36
+    VipFirstSlot : int = 48
+    VipMinRarity : int = 4
+    VipIncomeMult : float = 2.0
+    GardenIncomeMult : float = 1.1
+    # Annex bridges leave the side fences at plot-local X 560..760.
+    ZoneGapX : float = 660.0
+    ZoneGapHalf : float = 100.0
+    AnnexX : float = 900.0
+    AnnexY : float = 2300.0
+    DeckTop : float = 400.0
 
     var Origin : vector3 = vector3{}
     var PlotRot : rotation = IdentityRotation()
@@ -399,6 +431,7 @@ tycoon_manager := class(creative_device):
     # Ids of the base upgrades the owner has bought (persisted in bt_save.Upgrades).
     var Bought : []int = array{}
     var PedestalGroup : ?entity = false
+    var ZoneGroup : ?entity = false
     # Brainrot ids the owner ever bought (Brainrotdex, persisted in bt_save.DexBits, survives rebirth).
     var Dex : []int = array{}
     var DexPage : ?canvas = false
@@ -639,7 +672,7 @@ tycoon_manager := class(creative_device):
                 AddToDex(TestDef)
                 spawn{DevMergeLater()}
             if (DevShowcase?):
-                for (Index -> Slot : Slots, ShowDef := BtBrainrots[Index]):
+                for (Index -> Slot : Slots, Index < GroundSlotCount, ShowDef := BtBrainrots[Index]):
                     ShowVisual := SpawnBrainrotVisual(ShowDef, SlotPosition(Index), 0, 0)
                     if (set Slots[Index] = option{bt_owned{Def := ShowDef, Visual := ShowVisual}}) {}
             for (Index -> Slot : Slots, Index < DevStarterBrainrots):
@@ -661,9 +694,11 @@ tycoon_manager := class(creative_device):
 
     TotalIncome():float =
         var Sum : float = 0.0
-        for (Slot : Slots, Owned := Slot?):
-            set Sum += OwnedIncome(Owned.Def, Owned.Tier, Owned.Mutation)
-        Sum * IncomeMultiplier * UpgradeProduct(3) * DexMultiplier() * RebirthMult()
+        for (Index -> Slot : Slots, Owned := Slot?):
+            SlotMult := if (Index >= VipFirstSlot) then VipIncomeMult else 1.0
+            set Sum += OwnedIncome(Owned.Def, Owned.Tier, Owned.Mutation) * SlotMult
+        GardenMult := if (HasZone[ZoneGarden]) then GardenIncomeMult else 1.0
+        Sum * GardenMult * IncomeMultiplier * UpgradeProduct(3) * DexMultiplier() * RebirthMult()
 
     IncomeLoop()<suspends>:void =
         var Ticks : int = 0
@@ -706,14 +741,18 @@ tycoon_manager := class(creative_device):
         UpdateHud()
         RefreshRebirthPage()
 
-    FirstFreeSlot()<transacts>:?int =
-        for (Index -> Slot : Slots, Index < UnlockedSlots(), not Slot?):
+    # Mythic/Secret go to a free VIP pedestal first; nothing else may stand there.
+    FirstFreeSlot(Rarity:int)<transacts>:?int =
+        if (Rarity >= VipMinRarity):
+            for (Index -> Slot : Slots, Index >= VipFirstSlot, SlotOpen(Index)?, not Slot?):
+                return option{Index}
+        for (Index -> Slot : Slots, Index < VipFirstSlot, SlotOpen(Index)?, not Slot?):
             return option{Index}
         false
 
     SlotPosition(Index:int):vector3 =
         Spot := if (V := SlotLayout[Index]) then V else vector3{}
-        ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := PedestalTop})
+        ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := PedestalTop + Spot.Z})
 
     OnBuyPressed(Agent:agent):void =
         if (not IsOwner[Agent]):
@@ -723,7 +762,7 @@ tycoon_manager := class(creative_device):
             if (Cash < Price):
                 FlashOwner("NOT ENOUGH CASH", BtRed)
                 return
-            if (SlotIndex := FirstFreeSlot()?):
+            if (SlotIndex := FirstFreeSlot(Offer.Def.Rarity)?):
                 set Cash -= Price
                 set Offer.Sold = true
                 set CurrentOffer = false
@@ -967,8 +1006,10 @@ tycoon_manager := class(creative_device):
         BridgeStart := -1500.0
         BridgeEnd := -(Distance(Origin, HubCenter) - HubRadius) - 40.0
         AddBox(vector3{X := (BridgeStart + BridgeEnd) * 0.5, Y := 0.0, Z := 0.0}, vector3{X := BridgeStart - BridgeEnd, Y := 600.0, Z := FloorTop}, BtMatWood)
-        AddBox(vector3{X := 0.0, Y := PlotHalfWidth - 15.0, Z := FloorTop}, vector3{X := 3000.0, Y := 30.0, Z := 60.0}, BtMatWood)
-        AddBox(vector3{X := 0.0, Y := -(PlotHalfWidth - 15.0), Z := FloorTop}, vector3{X := 3000.0, Y := 30.0, Z := 60.0}, BtMatWood)
+        # Side fences leave a gap (X 560..760) for the annex bridges; RebuildZones closes it with a gate.
+        for (Side : array{-1.0, 1.0}):
+            AddBox(vector3{X := -476.0, Y := Side * (PlotHalfWidth - 15.0), Z := FloorTop}, vector3{X := 2048.0, Y := 30.0, Z := 60.0}, BtMatWood)
+            AddBox(vector3{X := 1136.0, Y := Side * (PlotHalfWidth - 15.0), Z := FloorTop}, vector3{X := 728.0, Y := 30.0, Z := 60.0}, BtMatWood)
         # Conveyor belt with white rails.
         AddBox(vector3{X := ConveyorX, Y := 50.0, Z := FloorTop}, vector3{X := 240.0, Y := 2500.0, Z := BeltTop - FloorTop}, BtMatDark)
         AddBox(vector3{X := ConveyorX - 135.0, Y := 50.0, Z := FloorTop}, vector3{X := 30.0, Y := 2500.0, Z := 50.0}, BtMatWhite)
@@ -1251,11 +1292,28 @@ tycoon_manager := class(creative_device):
             set P *= Def.Value
         P
 
-    UnlockedSlots()<transacts>:int =
+    # Ground pedestals unlocked by the Extra Pedestals upgrades (max 36).
+    GroundUnlocked()<transacts>:int =
         var Count : int = BaseSlots
         for (Def : BtUpgrades, Def.Kind = 0, UpgradeBought[Def.Id], Add := Int[Def.Value]):
             set Count += Add
-        Min(Count, SlotLayout.Length)
+        Min(Count, GroundSlotCount)
+
+    HasZone(Zone:int)<transacts><decides>:void =
+        Found := for (Def : BtUpgrades, Def.Kind = 5, UpgradeBought[Def.Id], Int[Def.Value] = Zone):
+            Def.Id
+        Found.Length > 0
+
+    SlotOpen(Index:int)<transacts>:logic =
+        if (Index < GroundSlotCount) then logic{Index < GroundUnlocked()}
+        else if (Index < VipFirstSlot) then logic{HasZone[ZoneDeck]}
+        else logic{HasZone[ZoneVip]}
+
+    UnlockedSlots()<transacts>:int =
+        var Count : int = 0
+        for (Index -> Spot : SlotLayout, SlotOpen(Index)?):
+            set Count += 1
+        Count
 
     HasAutoCollect()<transacts><decides>:void =
         Found := for (Def : BtUpgrades, Def.Kind = 4, UpgradeBought[Def.Id]):
@@ -1298,7 +1356,7 @@ tycoon_manager := class(creative_device):
                 return
             set Cash -= Next.Cost
             set Bought += array{Next.Id}
-            if (Next.Kind = 0):
+            if (Next.Kind = 0 or Next.Kind = 5):
                 RebuildPedestals()
             FlashOwner("{Next.Name}!", BtUpgradeBlue)
             RefreshUpgradeButton()
@@ -1315,24 +1373,107 @@ tycoon_manager := class(creative_device):
             Plot.AddEntities(array{Group})
             Group.SetGlobalTransform(FromTransform(transform{Translation := Origin, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
             set PedestalGroup = option{Group}
-            Unlocked := UnlockedSlots()
             for (Index -> Spot : SlotLayout):
-                At := ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := FloorTop})
-                # Art pedestal (marble + gold) or a locked "+" spot; no collision.
+                Open := SlotOpen(Index)
+                # Deck / VIP spots only exist once their zone is bought.
+                if (Open? or Index < GroundSlotCount):
+                    At := ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := FloorTop + Spot.Z})
+                    # Art pedestal (marble + gold, gold + black on VIP) or a locked "+" spot; no collision.
+                    Art := bt_part_entity{}
+                    ArtMesh:mesh_component = if (not Open?) then BT.World.SM_BT_PedestalLocked{Entity := Art} else if (Index >= VipFirstSlot) then BT.World.SM_BT_PedestalVIP{Entity := Art} else BT.World.SM_BT_Pedestal{Entity := Art}
+                    set ArtMesh.Collidable = false
+                    Art.AddComponents(array{ArtMesh})
+                    Group.AddEntities(array{Art})
+                    Art.SetGlobalTransform(FromTransform(transform{Translation := At, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+                    # Hidden cylinder = the walkable pedestal shape.
+                    if (Open?):
+                        Part := bt_part_entity{}
+                        Mesh := BT.Graybox.SM_GB_Cylinder{Entity := Part}
+                        set Mesh.Visible = false
+                        Part.AddComponents(array{Mesh})
+                        Group.AddEntities(array{Part})
+                        Part.SetGlobalTransform(FromTransform(MakeXform(At, PlotRot, vector3{X := 170.0, Y := 170.0, Z := PedestalTop - FloorTop})))
+            RebuildZones()
+
+    # ---------- island expansions (stage 11A) ----------
+
+    # Hidden walkable box in plot-local cm (bottom-centre pivot), child of the zone group.
+    AddZoneBox(Group:entity, Pos:vector3, Size:vector3):void =
+        Part := bt_part_entity{}
+        Mesh := BT.Graybox.SM_GB_Box{Entity := Part}
+        set Mesh.Visible = false
+        Part.AddComponents(array{Mesh})
+        Group.AddEntities(array{Part})
+        Part.SetGlobalTransform(FromTransform(MakeXform(ToWorld(Pos), PlotRot, Size)))
+
+    # Art mesh placed with the plot transform (meshes are modelled in plot-local space).
+    AddZoneArt(Group:entity, Art:entity, Mesh:mesh_component, Pos:vector3, Yaw:float):void =
+        set Mesh.Collidable = false
+        Art.AddComponents(array{Mesh})
+        Group.AddEntities(array{Art})
+        Rot := MakeRotationFromYawPitchRollDegrees(Yaw, 0.0, 0.0).RotateBy(PlotRot)
+        Art.SetGlobalTransform(FromTransform(transform{Translation := ToWorld(Pos), Rotation := Rot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+
+    # Annex island floor, bridge and fence (Side = -1 garden, +1 VIP).
+    AddAnnexColliders(Group:entity, Side:float):void =
+        AddZoneBox(Group, vector3{X := AnnexX, Y := Side * AnnexY, Z := 0.0}, vector3{X := 1000.0, Y := 900.0, Z := FloorTop})
+        AddZoneBox(Group, vector3{X := ZoneGapX, Y := Side * 1770.0, Z := 0.0}, vector3{X := ZoneGapHalf * 2.0, Y := 190.0, Z := FloorTop})
+        AddZoneBox(Group, vector3{X := AnnexX, Y := Side * 2737.0, Z := FloorTop}, vector3{X := 1000.0, Y := 16.0, Z := 90.0})
+        AddZoneBox(Group, vector3{X := 415.0, Y := Side * AnnexY, Z := FloorTop}, vector3{X := 16.0, Y := 900.0, Z := 90.0})
+        AddZoneBox(Group, vector3{X := 1385.0, Y := Side * AnnexY, Z := FloorTop}, vector3{X := 16.0, Y := 900.0, Z := 90.0})
+        AddZoneBox(Group, vector3{X := 481.0, Y := Side * 1865.0, Z := FloorTop}, vector3{X := 133.0, Y := 16.0, Z := 90.0})
+        AddZoneBox(Group, vector3{X := 1079.0, Y := Side * 1865.0, Z := FloorTop}, vector3{X := 613.0, Y := 16.0, Z := 90.0})
+        for (RailX : array{ZoneGapX - ZoneGapHalf + 5.0, ZoneGapX + ZoneGapHalf - 5.0}):
+            AddZoneBox(Group, vector3{X := RailX, Y := Side * 1770.0, Z := FloorTop}, vector3{X := 10.0, Y := 190.0, Z := 100.0})
+
+    # Closed gate in a side-fence gap until its annex is bought (sign faces the plot).
+    AddZoneGate(Group:entity, Side:float):void =
+        Art := bt_part_entity{}
+        AddZoneArt(Group, Art, BT.World.SM_BT_ZoneGate{Entity := Art}, vector3{X := ZoneGapX, Y := Side * (PlotHalfWidth - 15.0), Z := 0.0}, if (Side < 0.0) then 180.0 else 0.0)
+        AddZoneBox(Group, vector3{X := ZoneGapX, Y := Side * (PlotHalfWidth - 15.0), Z := FloorTop}, vector3{X := ZoneGapHalf * 2.0, Y := 24.0, Z := 140.0})
+
+    RebuildZones():void =
+        if (Old := ZoneGroup?):
+            Old.RemoveFromParent()
+        set ZoneGroup = false
+        if (Plot := PlotRoot?):
+            Group := bt_part_entity{}
+            Plot.AddEntities(array{Group})
+            Group.SetGlobalTransform(FromTransform(transform{Translation := Origin, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+            set ZoneGroup = option{Group}
+            # Garden Island (-Y side): +10% income.
+            if (HasZone[ZoneGarden]):
                 Art := bt_part_entity{}
-                ArtMesh:mesh_component = if (Index < Unlocked) then BT.World.SM_BT_Pedestal{Entity := Art} else BT.World.SM_BT_PedestalLocked{Entity := Art}
-                set ArtMesh.Collidable = false
-                Art.AddComponents(array{ArtMesh})
-                Group.AddEntities(array{Art})
-                Art.SetGlobalTransform(FromTransform(transform{Translation := At, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
-                # Hidden cylinder = the walkable pedestal shape.
-                if (Index < Unlocked):
-                    Part := bt_part_entity{}
-                    Mesh := BT.Graybox.SM_GB_Cylinder{Entity := Part}
-                    set Mesh.Visible = false
-                    Part.AddComponents(array{Mesh})
-                    Group.AddEntities(array{Part})
-                    Part.SetGlobalTransform(FromTransform(MakeXform(At, PlotRot, vector3{X := 170.0, Y := 170.0, Z := PedestalTop - FloorTop})))
+                AddZoneArt(Group, Art, BT.World.SM_BT_ZoneGarden{Entity := Art}, vector3{}, 0.0)
+                AddAnnexColliders(Group, -1.0)
+            else:
+                AddZoneGate(Group, -1.0)
+            # VIP Island (+Y side): 3 golden pedestals, x2 income for Mythic / Secret.
+            if (HasZone[ZoneVip]):
+                Art := bt_part_entity{}
+                AddZoneArt(Group, Art, BT.World.SM_BT_ZoneVIP{Entity := Art}, vector3{}, 0.0)
+                AddAnnexColliders(Group, 1.0)
+                AddZoneBox(Group, vector3{X := 1300.0, Y := AnnexY, Z := FloorTop}, vector3{X := 40.0, Y := 600.0, Z := 220.0})
+                for (ArchX : array{540.0, 780.0}):
+                    AddZoneBox(Group, vector3{X := ArchX, Y := 1880.0, Z := FloorTop}, vector3{X := 36.0, Y := 36.0, Z := 340.0})
+            else:
+                AddZoneGate(Group, 1.0)
+            # Second Floor: deck over the front pedestal rows, stairs on the -Y side.
+            if (HasZone[ZoneDeck]):
+                Art := bt_part_entity{}
+                AddZoneArt(Group, Art, BT.World.SM_BT_Deck{Entity := Art}, vector3{}, 0.0)
+                AddZoneBox(Group, vector3{X := -475.0, Y := -100.0, Z := DeckTop - 12.0}, vector3{X := 650.0, Y := 3100.0, Z := 12.0})
+                StairRun := 37.5
+                StairRise := (DeckTop - FloorTop) / 16.0
+                for (Step := 0..15):
+                    AddZoneBox(Group, vector3{X := -1400.0 + StairRun * (Step * 1.0 + 0.5), Y := -1560.0, Z := 0.0}, vector3{X := StairRun + 1.0, Y := 200.0, Z := FloorTop + StairRise * ((Step + 1) * 1.0)})
+                # Railings: back (+X), both ends, and the -X side beside the stairs.
+                AddZoneBox(Group, vector3{X := -158.0, Y := -100.0, Z := DeckTop}, vector3{X := 16.0, Y := 3084.0, Z := 110.0})
+                AddZoneBox(Group, vector3{X := -475.0, Y := 1442.0, Z := DeckTop}, vector3{X := 650.0, Y := 16.0, Z := 110.0})
+                AddZoneBox(Group, vector3{X := -475.0, Y := -1642.0, Z := DeckTop}, vector3{X := 650.0, Y := 16.0, Z := 110.0})
+                AddZoneBox(Group, vector3{X := -792.0, Y := -4.0, Z := DeckTop}, vector3{X := 16.0, Y := 2892.0, Z := 110.0})
+                for (PillarX : array{-788.0, -162.0}, PillarY : array{-1630.0, -1010.0, -390.0, 230.0, 850.0, 1430.0}):
+                    AddZoneBox(Group, vector3{X := PillarX, Y := PillarY, Z := FloorTop}, vector3{X := 36.0, Y := 36.0, Z := DeckTop - 60.0 - FloorTop})
 
     # ---------- shared hub (built by the plot with BuildHub = true) ----------
 

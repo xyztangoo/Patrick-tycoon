@@ -11,7 +11,7 @@ const TIER_MULT = MU.tierMults;
 const mutMult = m => m ? MU.mutations.find(x => x.id === m).mult : 1;
 const CFG = {
   startCash: 60, baseInterval: 4.0, minInterval: 1.5, offerWindow: 3.5, sellRatio: 0.5,
-  collectEvery: 20, basePedestals: 10, maxPedestals: 36, tick: 0.25, upgradeSaveSeconds: 30, maxSwapPayback: 120,
+  collectEvery: 20, basePedestals: 10, maxPedestals: 36, floorPedestals: 12, vipPedestals: 3, vipMult: 2, gardenMult: 1.10, tick: 0.25, upgradeSaveSeconds: 30, maxSwapPayback: 120,
 };
 const SNAP_MIN = [1, 3, 5, 10, 15, 30, 45, 60, 90, 120, 180];
 
@@ -38,20 +38,25 @@ function simulate(seed, hours) {
   const owned = new Set();
 
   const eff = () => {
-    let slots = CFG.basePedestals, interval = CFG.baseInterval, luck = 1, bm = 1;
+    let slots = CFG.basePedestals, interval = CFG.baseInterval, luck = 1, bm = 1, extra = 0, vip = 0;
     for (const id of owned) {
       const u = upById.get(id);
       if (u.type === 'pedestals') slots += u.value;
       else if (u.type === 'portal_speed') interval *= u.value;
       else if (u.type === 'portal_luck') luck *= u.value;
       else if (u.type === 'bank_mult') bm *= u.value;
+      else if (u.type === 'zone' && u.value === 1) bm *= CFG.gardenMult;
+      else if (u.type === 'zone' && u.value === 2) extra += CFG.floorPedestals;
+      else if (u.type === 'zone' && u.value === 3) vip = CFG.vipPedestals;
     }
-    return { slots: Math.min(slots, CFG.maxPedestals), interval: Math.max(interval, CFG.minInterval), luck, bm };
+    return { slots: Math.min(slots, CFG.maxPedestals) + extra, interval: Math.max(interval, CFG.minInterval), luck, bm, vip };
   };
   let E = eff();
   const rebMult = () => Math.pow(RB.multiplier, rebirths);
   const pedIncome = p => p.def.income * TIER_MULT[p.tier] * mutMult(p.mut);
-  const income = () => ped.reduce((s, p) => s + pedIncome(p), 0) * E.bm * rebMult() * (1 + MU.dexBonusPerEntry * dex.size);
+  // VIP pedestals: the best Mythic/Secret brainrots earn vipMult (only rarity >= 4 may stand there).
+  const vipBonus = () => { if (!E.vip) return 0; const v = ped.filter(p => p.def.rarity >= 4).map(pedIncome).sort((a, b) => b - a).slice(0, E.vip); return v.reduce((a, b) => a + b, 0) * (CFG.vipMult - 1); };
+  const income = () => (ped.reduce((s, p) => s + pedIncome(p), 0) + vipBonus()) * E.bm * rebMult() * (1 + MU.dexBonusPerEntry * dex.size);
   const pedPrice = p => p.paid;
   let inc = 0;
 
@@ -86,7 +91,10 @@ function simulate(seed, hours) {
   };
   const tryBuy = offer => {
     const def = offer.def, mm = mutMult(offer.mut), price = def.price * mm, gain = def.income * mm;
-    if (ped.length < E.slots) { if (cash < price) return; }
+    // VIP pedestals only take Mythic/Secret (rarity >= 4), like FirstFreeSlot in Verse.
+    const myth = ped.filter(p => p.def.rarity >= 4).length + (def.rarity >= 4 ? 1 : 0);
+    const cap = E.slots + Math.min(E.vip, myth);
+    if (ped.length < cap) { if (cash < price) return; }
     else {
       let wi = 0; for (let i = 1; i < ped.length; i++) if (pedIncome(ped[i]) < pedIncome(ped[wi])) wi = i;
       const worst = ped[wi];

@@ -215,6 +215,14 @@ Patryk Kapusteczka `<OPIS>` = `a giant brown European hare sitting upright like 
 ### ETAP 11A — Piętra i strefy wyspy (zatwierdzone 2026-12-20)
 - Kupowane rozbudowy wyspy: 2. piętro z balkonem i schodami (więcej cokołów), strefa VIP na Mythic/Secret, ogród. Wyspa fizycznie rośnie.
 - **Zrobione gdy:** min. 3 rozbudowy widoczne w grze, zapisane, zbalansowane w econ_sim.
+- **STATUS 2026-12-20: ZROBIONE.** Nowy typ ulepszenia `zone` (Kind 5) wpięty w łańcuch ulepszeń:
+  - Garden Island (60K, po Piggy Bank Boost 2): wyspa-przybudówka po stronie −Y z mostkiem, stawem, grządką kapusty i altaną; +10% przychodu.
+  - Second Floor (2.9M, po Faster Portal 4): drewniany taras nad przednimi rzędami ze schodami; +12 cokołów (sloty 36..47).
+  - VIP Island (150M, po Piggy Bank Boost 5): złota przybudówka po stronie +Y; 3 cokoły VIP tylko na Mythic/Secret, ×2 przychodu (sloty 48..50).
+  - Zanim strefa zostanie kupiona, przerwy w płocie zamyka furtka z kłódką.
+  - Modele: `tools/blender_world/world_zones.py` → SM_BT_ZoneGarden, ZoneVIP, Deck, ZoneGate, PedestalVIP. Kolizja to ukryte bryły graybox (RebuildZones).
+  - Ekonomia: rebirth.baseCost 100B → 150B. econ_sim: rebirth 1 w 49.7 min, Mythic po 2.5 h, świat 2 po 3.9 h.
+  - Sprawdzone w grze: 30 ulepszeń, 51 cokołów, taras i kolizja widoczne. Wyspy-przybudówki sprawdzone renderem w edytorze. Do sprawdzenia ręcznie: przejście po schodach i mostkach, zakup kolejnych stref.
 
 ### ETAP 13A — Deszcz brainrotów (zatwierdzone 2026-12-20)
 - Co kilka minut nad wyspą gracza spadają monety / darmowe postacie; trzeba biegać i zbierać (aktywna rozgrywka, dobre na klipy).

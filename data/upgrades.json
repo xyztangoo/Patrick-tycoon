@@ -72,12 +72,20 @@
     "requires": 8
   },
   {
+    "id": 28,
+    "name": "Garden Island",
+    "cost": 60000,
+    "type": "zone",
+    "value": 1,
+    "requires": 9
+  },
+  {
     "id": 10,
     "name": "Extra Pedestals 5",
     "cost": 77000,
     "type": "pedestals",
     "value": 3,
-    "requires": 9
+    "requires": 28
   },
   {
     "id": 11,
@@ -128,12 +136,20 @@
     "requires": 15
   },
   {
+    "id": 29,
+    "name": "Second Floor",
+    "cost": 2900000,
+    "type": "zone",
+    "value": 2,
+    "requires": 16
+  },
+  {
     "id": 17,
     "name": "Extra Pedestals 8",
     "cost": 3900000,
     "type": "pedestals",
     "value": 3,
-    "requires": 16
+    "requires": 29
   },
   {
     "id": 18,
@@ -184,12 +200,20 @@
     "requires": 22
   },
   {
+    "id": 30,
+    "name": "VIP Island",
+    "cost": 150000000,
+    "type": "zone",
+    "value": 3,
+    "requires": 23
+  },
+  {
     "id": 24,
     "name": "Faster Portal 6",
     "cost": 190000000,
     "type": "portal_speed",
     "value": 0.9,
-    "requires": 23
+    "requires": 30
   },
   {
     "id": 25,

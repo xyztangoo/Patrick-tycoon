@@ -69,7 +69,7 @@ BtBrainrots : []bt_brainrot_def = array:
     bt_brainrot_def{Id := 39, Key := "W3M01", Name := "Mammuto Cioccolatto", Rarity := 4, Price := 3600000000000.0, Income := 216000000000.0, Weight := 0.7, World := 3}
     bt_brainrot_def{Id := 40, Key := "W3M02", Name := "Aurora Bumbolina", Rarity := 4, Price := 4680000000000.0, Income := 288000000000.0, Weight := 0.7, World := 3}
 
-# Upgrade Kind: 0 pedestals (+Value slots), 1 portal_speed (interval x Value), 2 portal_luck (weights of rarity>=1 x Value), 3 bank_mult (income x Value), 4 auto_collect (piggy bank empties itself)
+# Upgrade Kind: 0 pedestals (+Value slots), 1 portal_speed (interval x Value), 2 portal_luck (weights of rarity>=1 x Value), 3 bank_mult (income x Value), 4 auto_collect (piggy bank empties itself), 5 zone (Value = zone id: 1 garden, 2 second floor, 3 VIP island)
 bt_upgrade_def := struct<computes>:
     Id : int
     Name : string
@@ -88,21 +88,24 @@ BtUpgrades : []bt_upgrade_def = array:
     bt_upgrade_def{Id := 7, Name := "Extra Pedestals 4", Cost := 14000.0, Kind := 0, Value := 3.0, Requires := 6}
     bt_upgrade_def{Id := 8, Name := "Faster Portal 2", Cost := 25000.0, Kind := 1, Value := 0.9, Requires := 7}
     bt_upgrade_def{Id := 9, Name := "Piggy Bank Boost 2", Cost := 44000.0, Kind := 3, Value := 1.25, Requires := 8}
-    bt_upgrade_def{Id := 10, Name := "Extra Pedestals 5", Cost := 77000.0, Kind := 0, Value := 3.0, Requires := 9}
+    bt_upgrade_def{Id := 28, Name := "Garden Island", Cost := 60000.0, Kind := 5, Value := 1.0, Requires := 9}
+    bt_upgrade_def{Id := 10, Name := "Extra Pedestals 5", Cost := 77000.0, Kind := 0, Value := 3.0, Requires := 28}
     bt_upgrade_def{Id := 11, Name := "Extra Pedestals 6", Cost := 130000.0, Kind := 0, Value := 3.0, Requires := 10}
     bt_upgrade_def{Id := 12, Name := "Faster Portal 3", Cost := 240000.0, Kind := 1, Value := 0.9, Requires := 11}
     bt_upgrade_def{Id := 13, Name := "Lucky Portal 2", Cost := 410000.0, Kind := 2, Value := 1.15, Requires := 12}
     bt_upgrade_def{Id := 14, Name := "Piggy Bank Boost 3", Cost := 720000.0, Kind := 3, Value := 1.25, Requires := 13}
     bt_upgrade_def{Id := 15, Name := "Extra Pedestals 7", Cost := 1300000.0, Kind := 0, Value := 3.0, Requires := 14}
     bt_upgrade_def{Id := 16, Name := "Faster Portal 4", Cost := 2200000.0, Kind := 1, Value := 0.9, Requires := 15}
-    bt_upgrade_def{Id := 17, Name := "Extra Pedestals 8", Cost := 3900000.0, Kind := 0, Value := 3.0, Requires := 16}
+    bt_upgrade_def{Id := 29, Name := "Second Floor", Cost := 2900000.0, Kind := 5, Value := 2.0, Requires := 16}
+    bt_upgrade_def{Id := 17, Name := "Extra Pedestals 8", Cost := 3900000.0, Kind := 0, Value := 3.0, Requires := 29}
     bt_upgrade_def{Id := 18, Name := "Lucky Portal 3", Cost := 6800000.0, Kind := 2, Value := 1.15, Requires := 17}
     bt_upgrade_def{Id := 19, Name := "Piggy Bank Boost 4", Cost := 12000000.0, Kind := 3, Value := 1.25, Requires := 18}
     bt_upgrade_def{Id := 20, Name := "Faster Portal 5", Cost := 21000000.0, Kind := 1, Value := 0.9, Requires := 19}
     bt_upgrade_def{Id := 21, Name := "Extra Pedestals 9", Cost := 36000000.0, Kind := 0, Value := 2.0, Requires := 20}
     bt_upgrade_def{Id := 22, Name := "Lucky Portal 4", Cost := 63000000.0, Kind := 2, Value := 1.15, Requires := 21}
     bt_upgrade_def{Id := 23, Name := "Piggy Bank Boost 5", Cost := 110000000.0, Kind := 3, Value := 1.25, Requires := 22}
-    bt_upgrade_def{Id := 24, Name := "Faster Portal 6", Cost := 190000000.0, Kind := 1, Value := 0.9, Requires := 23}
+    bt_upgrade_def{Id := 30, Name := "VIP Island", Cost := 150000000.0, Kind := 5, Value := 3.0, Requires := 23}
+    bt_upgrade_def{Id := 24, Name := "Faster Portal 6", Cost := 190000000.0, Kind := 1, Value := 0.9, Requires := 30}
     bt_upgrade_def{Id := 25, Name := "Lucky Portal 5", Cost := 340000000.0, Kind := 2, Value := 1.15, Requires := 24}
     bt_upgrade_def{Id := 26, Name := "Piggy Bank Boost 6", Cost := 600000000.0, Kind := 3, Value := 1.25, Requires := 25}
     bt_upgrade_def{Id := 27, Name := "Auto Collector", Cost := 1500000000.0, Kind := 4, Value := 1.0, Requires := 26}
@@ -122,7 +125,7 @@ BtMutations : []bt_mutation_def = array:
 BtTierMults : []float = array{1.0, 5.0, 25.0}
 BtDexBonusPerEntry:float = 0.01
 
-BtRebirthBaseCost:float = 100000000000.0
+BtRebirthBaseCost:float = 150000000000.0
 BtRebirthGrowth:float = 3.0
 BtRebirthMult:float = 1.5
 BtWorldRebirths : []int = array{0, 5, 20}

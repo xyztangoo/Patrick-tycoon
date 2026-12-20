@@ -14,7 +14,7 @@ const f = v => { // Verse float literal: always a decimal point, never exponent 
   return s.includes('.') ? (s.endsWith('.') ? s + '0' : s) : s + '.0';
 };
 const str = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
-const KIND = { pedestals: 0, portal_speed: 1, portal_luck: 2, bank_mult: 3, auto_collect: 4 };
+const KIND = { pedestals: 0, portal_speed: 1, portal_luck: 2, bank_mult: 3, auto_collect: 4, zone: 5 };
 
 // Rarity table (colors/sizes identical to tycoon_manager.verse).
 const rarities = [
@@ -37,7 +37,7 @@ L.push('BtRarities : []bt_rarity = array:');
 for (const r of rarities) L.push(`    bt_rarity{Name := ${str(r[0])}, Tint := color{R := ${f(r[1])}, G := ${f(r[2])}, B := ${f(r[3])}}, Size := ${f(r[4])}}`);
 L.push('', `BtDefaultDef:bt_brainrot_def = ${def(first)}`, '', 'BtBrainrots : []bt_brainrot_def = array:', '    BtDefaultDef');
 for (const b of brainrots) if (b !== first) L.push('    ' + def(b));
-L.push('', '# Upgrade Kind: 0 pedestals (+Value slots), 1 portal_speed (interval x Value), 2 portal_luck (weights of rarity>=1 x Value), 3 bank_mult (income x Value), 4 auto_collect (piggy bank empties itself)');
+L.push('', '# Upgrade Kind: 0 pedestals (+Value slots), 1 portal_speed (interval x Value), 2 portal_luck (weights of rarity>=1 x Value), 3 bank_mult (income x Value), 4 auto_collect (piggy bank empties itself), 5 zone (Value = zone id: 1 garden, 2 second floor, 3 VIP island)');
 L.push('bt_upgrade_def := struct<computes>:', '    Id : int', '    Name : string', '    Cost : float', '    Kind : int', '    Value : float', '    Requires : int', '');
 L.push('BtUpgrades : []bt_upgrade_def = array:');
 for (const u of upgrades) {

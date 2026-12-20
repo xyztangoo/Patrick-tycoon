@@ -1,5 +1,5 @@
 {
-  "baseCost": 100000000000,
+  "baseCost": 150000000000,
   "growth": 3,
   "worldRebirths": [0, 5, 20],
   "multiplier": 1.5,

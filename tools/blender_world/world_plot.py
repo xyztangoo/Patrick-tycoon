@@ -46,7 +46,7 @@ def island(t, seed):
             o.location = Vector(o.location) + Vector(V(x, y, -300 - rnd.uniform(0, 250)))
         out += spur
     # Small floating rocks around.
-    for k, (x, y, z, r) in enumerate(((600, 2150, -450, 170), (-900, -2200, -700, 130), (1900, -500, -900, 210), (1800, 1300, -300, 110))):
+    for k, (x, y, z, r) in enumerate(((-600, 2350, -450, 170), (-900, -2200, -700, 130), (1900, -500, -900, 210), (1800, 1300, -300, 110))):
         out += floating_rock((x, y, z), r, list(t["rock"]), seed=seed + k, top=t["lawn"][0])
     return out
 
@@ -75,8 +75,13 @@ def fence(t):
             out.extend(box((px, py, z + 42), (5, 3, 42) if along_x else (3, 5, 42), t["fence"]))
     e = 15.0
     run(HX - e, -HY + e, HX - e, HY - e)            # back
-    run(-HX + e, HY - e, HX - e, HY - e)            # right side
-    run(-HX + e, -HY + e, HX - e, -HY + e)          # left side
+    # Side fences with a gap (X 560..760) for the annex bridges of stage 11A.
+    for sy in (-1, 1):
+        run(-HX + e, sy * (HY - e), 560 - 12, sy * (HY - e))
+        run(760 + 12, sy * (HY - e), HX - e, sy * (HY - e))
+        for gx in (560 - 12, 760 + 12):
+            out.extend(box((gx, sy * (HY - e), z + 60), (13, 13, 60), t["post"], bevel=3))
+            out.extend(ball((gx, sy * (HY - e), z + 128), 15, "gold", seg=10, rings=6))
     run(-HX + e, -HY + e, -HX + e, -330)            # front, left of gate
     run(-HX + e, 330, -HX + e, HY - e)              # front, right of gate
     return out
@@ -231,6 +236,11 @@ def decor(world, t):
     out = []
     rnd = random.Random(10 + world)
     def free(x, y, r):
+        # keep clear: deck stairs (front -Y side) and the annex bridge gaps
+        if x < -440 and y < -1360:
+            return False
+        if abs(x - 660) < 200 and abs(y) > 1350:
+            return False
         for sx, sy in SLOTS_XY:
             if abs(x - sx) < 85 + r + 20 and abs(y - sy) < 85 + r + 20:
                 return False
@@ -274,7 +284,7 @@ def decor(world, t):
     # Grass tufts / shells / snow lumps sprinkled in the open front area.
     for i in range(26):
         x, y = rnd.uniform(-1450, -760), rnd.uniform(-1600, 1600)
-        if abs(y) < 160 or (abs(x + 1100) < 170 and abs(y - 1150) < 170) or (abs(x + 1150) < 160 and abs(y) < 420):
+        if abs(y) < 160 or y < -1380 or (abs(x + 1100) < 170 and abs(y - 1150) < 170) or (abs(x + 1150) < 160 and abs(y) < 420):
             continue
         if world == 1:
             out += grass_tuft((x, y, FLOOR), t["tuft"], seed=i)
