@@ -51,6 +51,22 @@ BtBrainrots : []bt_brainrot_def = array:
     bt_brainrot_def{Id := 22, Key := "M01", Name := "Tralalero Tralala", Rarity := 4, Price := 400000000000.0, Income := 24000000000.0, Weight := 0.7, World := 1}
     bt_brainrot_def{Id := 23, Key := "M02", Name := "Tung Tung Tung Sahur", Rarity := 4, Price := 520000000000.0, Income := 32000000000.0, Weight := 0.7, World := 1}
     bt_brainrot_def{Id := 24, Key := "SEC01", Name := "Patryk Kapusteczka", Rarity := 5, Price := 1000000000000000.0, Income := 83000000000000.0, Weight := 0.001, World := 1}
+    bt_brainrot_def{Id := 25, Key := "W2R01", Name := "Cocconutto Sabbiolino", Rarity := 1, Price := 750.0, Income := 34.2, Weight := 4.5, World := 2}
+    bt_brainrot_def{Id := 26, Key := "W2R02", Name := "Pinguino Surfarello", Rarity := 1, Price := 1680.0, Income := 84.0, Weight := 4.5, World := 2}
+    bt_brainrot_def{Id := 27, Key := "W2E01", Name := "Granchio Maracasso", Rarity := 2, Price := 6000.0, Income := 276.0, Weight := 2.0, World := 2}
+    bt_brainrot_def{Id := 28, Key := "W2E02", Name := "Tropicalo Bumbalo", Rarity := 2, Price := 12900.0, Income := 690.0, Weight := 2.0, World := 2}
+    bt_brainrot_def{Id := 29, Key := "W2L01", Name := "Delfinetto Cocktailo", Rarity := 3, Price := 7500000.0, Income := 390000.0, Weight := 1.125, World := 2}
+    bt_brainrot_def{Id := 30, Key := "W2L02", Name := "Squalo Ombrellone", Rarity := 3, Price := 16500000.0, Income := 930000.0, Weight := 1.125, World := 2}
+    bt_brainrot_def{Id := 31, Key := "W2M01", Name := "Polpo Tikitaka", Rarity := 4, Price := 1200000000000.0, Income := 72000000000.0, Weight := 0.7, World := 2}
+    bt_brainrot_def{Id := 32, Key := "W2M02", Name := "Kakatua Lavalampo", Rarity := 4, Price := 1560000000000.0, Income := 96000000000.0, Weight := 0.7, World := 2}
+    bt_brainrot_def{Id := 33, Key := "W3R01", Name := "Pupazzo Nevicozzo", Rarity := 1, Price := 2250.0, Income := 102.60000000000001, Weight := 4.5, World := 3}
+    bt_brainrot_def{Id := 34, Key := "W3R02", Name := "Gelatino Brrrino", Rarity := 1, Price := 5040.0, Income := 252.0, Weight := 4.5, World := 3}
+    bt_brainrot_def{Id := 35, Key := "W3E01", Name := "Orsetto Igloolo", Rarity := 2, Price := 18000.0, Income := 828.0, Weight := 2.0, World := 3}
+    bt_brainrot_def{Id := 36, Key := "W3E02", Name := "Slittino Ghiacciolo", Rarity := 2, Price := 38700.0, Income := 2070.0, Weight := 2.0, World := 3}
+    bt_brainrot_def{Id := 37, Key := "W3L01", Name := "Yeti Spaghettino", Rarity := 3, Price := 22500000.0, Income := 1170000.0, Weight := 1.125, World := 3}
+    bt_brainrot_def{Id := 38, Key := "W3L02", Name := "Pinguinetto Turbino", Rarity := 3, Price := 49500000.0, Income := 2790000.0, Weight := 1.125, World := 3}
+    bt_brainrot_def{Id := 39, Key := "W3M01", Name := "Mammuto Cioccolatto", Rarity := 4, Price := 3600000000000.0, Income := 216000000000.0, Weight := 0.7, World := 3}
+    bt_brainrot_def{Id := 40, Key := "W3M02", Name := "Aurora Bumbolina", Rarity := 4, Price := 4680000000000.0, Income := 288000000000.0, Weight := 0.7, World := 3}
 
 # Upgrade Kind: 0 pedestals (+Value slots), 1 portal_speed (interval x Value), 2 portal_luck (weights of rarity>=1 x Value), 3 bank_mult (income x Value), 4 auto_collect (piggy bank empties itself)
 bt_upgrade_def := struct<computes>:
@@ -108,3 +124,4 @@ BtDexBonusPerEntry:float = 0.01
 BtRebirthBaseCost:float = 100000000000.0
 BtRebirthGrowth:float = 3.0
 BtRebirthMult:float = 1.5
+BtWorldRebirths : []int = array{0, 5, 20}

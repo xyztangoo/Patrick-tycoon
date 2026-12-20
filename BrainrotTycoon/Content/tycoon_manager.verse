@@ -80,6 +80,7 @@ bt_hud := class:
     OfferInfo : text_block
     FlashText : text_block
     UpgradeText : text_block
+    StatusText : text_block
     var FlashVersion : int = 0
 
     ShowOffer(Def:bt_brainrot_def, Mutation:int):void =
@@ -119,6 +120,7 @@ MakeBtHud():bt_hud =
         OfferInfo := MakeText(28.0, BtWhite)
         FlashText := MakeText(56.0, BtWhite)
         UpgradeText := MakeText(22.0, BtUpgradeBlue)
+        StatusText := MakeText(20.0, BtWhite)
     Hud.Root.AddWidget(PointSlot(Hud.CashText, 0.5, 0.0, 0.0, 70.0))
     Hud.Root.AddWidget(PointSlot(Hud.IncomeText, 0.5, 0.0, 0.0, 122.0))
     Hud.Root.AddWidget(PointSlot(Hud.BankText, 0.5, 0.0, 0.0, 162.0))
@@ -127,6 +129,7 @@ MakeBtHud():bt_hud =
     Hud.Root.AddWidget(PointSlot(Hud.OfferInfo, 0.5, 1.0, 0.0, -158.0))
     Hud.Root.AddWidget(PointSlot(Hud.FlashText, 0.5, 0.35, 0.0, 0.0))
     Hud.Root.AddWidget(PointSlot(Hud.UpgradeText, 0.5, 0.0, 0.0, 196.0))
+    Hud.Root.AddWidget(PointSlot(Hud.StatusText, 0.5, 0.0, 0.0, 226.0))
     Hud.HideOffer()
     Hud.FlashText.SetVisibility(widget_visibility.Collapsed)
     Hud
@@ -174,6 +177,23 @@ BtMatGold:int = 4
 BtMatWood:int = 5
 BtMatRarity:int = 10   # + rarity index
 BtMatDiamond:int = 6
+BtMatSand:int = 20
+BtMatSnow:int = 21
+
+# ---------- worlds ----------
+# Worlds unlock at the rebirth counts in BtWorldRebirths (generated); their brainrots join the portal pool.
+WorldForRebirths(Count:int)<transacts>:int =
+    var W : int = 1
+    for (Index -> Need : BtWorldRebirths, Count >= Need, Index + 1 <= MaxWorld()):
+        set W = Max(W, Index + 1)
+    W
+WorldName(World:int)<computes>:string = if (World = 2) then "TROPICAL BEACH" else if (World = 3) then "FROZEN PEAKS" else "MEADOW"
+WorldFloorMat(World:int)<computes>:int = if (World = 2) then BtMatSand else if (World = 3) then BtMatSnow else BtMatGrass
+MaxWorld()<transacts>:int =
+    var M : int = 1
+    for (Def : BtBrainrots, Def.World > M):
+        set M = Def.World
+    M
 BtMatMutation:int = 6  # + mutation id (7 Frozen, 8 Rainbow, 9 Fire)
 
 # ---------- tiers + mutations ----------
@@ -208,6 +228,8 @@ SetBoxMat(Mesh:BT.Graybox.SM_GB_Box, Id:int):void =
         7 => set Mesh.M_Body = BT.Graybox.MI_GB_Frozen{}
         8 => set Mesh.M_Body = BT.Graybox.MI_GB_Rainbow{}
         9 => set Mesh.M_Body = BT.Graybox.MI_GB_Fire{}
+        20 => set Mesh.M_Body = BT.Graybox.MI_GB_Sand{}
+        21 => set Mesh.M_Body = BT.Graybox.MI_GB_Snow{}
         10 => set Mesh.M_Body = BT.Graybox.MI_GB_Common{}
         11 => set Mesh.M_Body = BT.Graybox.MI_GB_Rare{}
         12 => set Mesh.M_Body = BT.Graybox.MI_GB_Epic{}
@@ -256,6 +278,8 @@ tycoon_manager := class(creative_device):
     @editable UpgradeButton : button_device = button_device{}
     # Shared hub kiosk that opens the Brainrotdex page (every plot listens; only the presser's own plot answers).
     @editable DexButton : button_device = button_device{}
+    # Shared hub altar that opens the rebirth confirmation (same routing as the Dex kiosk).
+    @editable RebirthButton : button_device = button_device{}
     # Sign above the plot gate (shows the owner's name).
     @editable OwnerSign : billboard_device = billboard_device{}
     # Unique per plot (0..5). Exactly one plot builds the shared hub.
@@ -282,6 +306,10 @@ tycoon_manager := class(creative_device):
     @editable DevTestMerge : logic = false
     # Testing aid: every portal brainrot gets this mutation id (0 = normal random roll; keep 0).
     @editable DevForceMutation : int = 0
+    # Testing aid: a brand-new save starts with this many rebirths (keep 0).
+    @editable DevStartRebirths : int = 0
+    # Testing aid: 3 s after joining, grant the rebirth requirement and rebirth once (keep false).
+    @editable DevTestRebirth : logic = false
 
     # Layout (cm, relative to this device; the plot floor top is at +20).
     FloorTop : float = 20.0
@@ -354,6 +382,9 @@ tycoon_manager := class(creative_device):
     var DexPage : ?canvas = false
     # Brainrots still flying to their pedestal; merging waits until all have landed.
     var InFlight : int = 0
+    var Rebirths : int = 0
+    var BuiltWorld : int = 1
+    var RebirthPage : ?canvas = false
 
     OnBegin<override>()<suspends>:void =
         set Origin = GetTransform().Translation
@@ -365,12 +396,14 @@ tycoon_manager := class(creative_device):
         if (BuildHub?):
             BuildHubArea()
             DexButton.SetInteractionText(BtMsg("Open Brainrotdex"))
+            RebirthButton.SetInteractionText(BtMsg("Rebirth"))
         UpdateSign()
         BuyButton.InteractedWithEvent.Subscribe(OnBuyPressed)
         BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
         BuyButton.Disable()
         UpgradeButton.InteractedWithEvent.Subscribe(OnUpgradePressed)
         DexButton.InteractedWithEvent.Subscribe(OnDexPressed)
+        RebirthButton.InteractedWithEvent.Subscribe(OnRebirthPressed)
         RefreshUpgradeButton()
         CollectTrigger.SetMaxTriggerCount(0)
         CollectTrigger.SetResetDelay(0.0)
@@ -424,6 +457,9 @@ tycoon_manager := class(creative_device):
             set Dex = array{}
             set DexPage = false
             set InFlight = 0
+            set Rebirths = 0
+            set RebirthPage = false
+            EnsurePlotWorld()
             RebuildPedestals()
             RefreshUpgradeButton()
             # A player still waiting for a plot (more players than plots) takes this one.
@@ -471,6 +507,7 @@ tycoon_manager := class(creative_device):
             CurRun := RunEarned
             CurLife := LifetimeEarned
             CurDex := Dex
+            CurRebirths := Rebirths
             # Keep upgrade ids this version does not know (never lose a purchase).
             var CurBought : []int = Bought
             for (Id : Old.Upgrades, not FindUpgrade(Id)?):
@@ -490,7 +527,7 @@ tycoon_manager := class(creative_device):
                 LifetimeEarned := CurLife
                 Owned := CurOwned
                 Upgrades := CurBought
-                Rebirths := Old.Rebirths
+                Rebirths := CurRebirths
                 DexBits := CurDex
                 LastSeen := Now
                 DailyStreak := Old.DailyStreak
@@ -507,6 +544,7 @@ tycoon_manager := class(creative_device):
         set LifetimeEarned = 0.0
         set Bought = array{}
         set Dex = array{}
+        set Rebirths = 0
         if (ResetSaveOnJoin?):
             if (set BtSaves[Player] = bt_save{}) {}
             Print("BT: save wiped (ResetSaveOnJoin)")
@@ -518,6 +556,8 @@ tycoon_manager := class(creative_device):
             set Bought = for (Id : Save.Upgrades, FindUpgrade(Id)?):
                 Id
             set Dex = Save.DexBits
+            set Rebirths = Max(0, Save.Rebirths)
+            EnsurePlotWorld()
             var Restored : int = 0
             for (Index -> Code : Save.Owned, Code > 0, Index < Slots.Length):
                 if (Def := FindDef(DecodeId(Code))?):
@@ -539,6 +579,11 @@ tycoon_manager := class(creative_device):
             Print("BT: new player - fresh save")
             for (Step := 1..DevStartUpgrades, Next := NextUpgrade()?):
                 set Bought += array{Next.Id}
+            if (DevStartRebirths > 0):
+                set Rebirths = DevStartRebirths
+                EnsurePlotWorld()
+            if (DevTestRebirth?):
+                spawn{DevRebirthLater()}
             if (DevTestMerge?, TestDef := BtBrainrots[0]):
                 for (Index := 0..2):
                     TestMutation := if (Index = 1) then 2 else 0
@@ -553,7 +598,7 @@ tycoon_manager := class(creative_device):
                 AddToDex(Def)
         RebuildPedestals()
         RefreshUpgradeButton()
-        Print("BT: plot {PlotIndex} - {Bought.Length} upgrades, {UnlockedSlots()} pedestals unlocked, dex {DexCount()}, income {FormatNum(TotalIncome())}/s")
+        Print("BT: plot {PlotIndex} - {Bought.Length} upgrades, {UnlockedSlots()} pedestals unlocked, rebirths {Rebirths}, world {CurrentWorld()}, dex {DexCount()}, income {FormatNum(TotalIncome())}/s")
         SaveNow()
 
     IsOwner(Agent:agent)<transacts><decides>:void =
@@ -567,7 +612,7 @@ tycoon_manager := class(creative_device):
         var Sum : float = 0.0
         for (Slot : Slots, Owned := Slot?):
             set Sum += OwnedIncome(Owned.Def, Owned.Tier, Owned.Mutation)
-        Sum * IncomeMultiplier * UpgradeProduct(3) * DexMultiplier()
+        Sum * IncomeMultiplier * UpgradeProduct(3) * DexMultiplier() * RebirthMult()
 
     IncomeLoop()<suspends>:void =
         var Ticks : int = 0
@@ -588,6 +633,7 @@ tycoon_manager := class(creative_device):
             H.CashText.SetText(BtMsg("${FormatNum(Cash)}"))
             H.IncomeText.SetText(BtMsg("+${FormatNum(TotalIncome())}/s"))
             H.BankText.SetText(BtMsg("PIGGY BANK: ${FormatNum(Bank)}  -  step on the gold pad"))
+            H.StatusText.SetText(BtMsg("WORLD {CurrentWorld()}: {WorldName(CurrentWorld())}   |   REBIRTH {Rebirths} (x{FormatNum(RebirthMult())})   |   next rebirth: ${FormatNum(RunEarned)} / ${FormatNum(RebirthCost())} earned"))
 
     FlashOwner(Text:string, InColor:color):void =
         if (H := Hud?):
@@ -663,11 +709,12 @@ tycoon_manager := class(creative_device):
     RollBrainrot():bt_brainrot_def =
         var Total : float = 0.0
         Luck := UpgradeProduct(2)
-        for (Def : BtBrainrots):
+        World := CurrentWorld()
+        for (Def : BtBrainrots, Def.World <= World):
             set Total += RollWeight(Def, Luck)
         Roll := GetRandomFloat(0.0, Total)
         var Acc : float = 0.0
-        for (Def : BtBrainrots):
+        for (Def : BtBrainrots, Def.World <= World):
             set Acc += RollWeight(Def, Luck)
             if (Roll <= Acc):
                 return Def
@@ -792,11 +839,12 @@ tycoon_manager := class(creative_device):
             Sim.AddEntities(array{Root})
             Root.SetGlobalTransform(FromTransform(transform{Translation := Origin, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
             set PlotRoot = option{Root}
+            set BuiltWorld = CurrentWorld()
         else:
             Print("BT: WARNING - no simulation entity, plot not built")
             return
         # Floor 30 x 24 m and a low wooden fence.
-        AddBox(vector3{}, vector3{X := 3000.0, Y := PlotHalfWidth * 2.0, Z := FloorTop}, BtMatGrass)
+        AddBox(vector3{}, vector3{X := 3000.0, Y := PlotHalfWidth * 2.0, Z := FloorTop}, WorldFloorMat(CurrentWorld()))
         AddBox(vector3{X := 1485.0, Y := 0.0, Z := FloorTop}, vector3{X := 30.0, Y := PlotHalfWidth * 2.0, Z := 60.0}, BtMatWood)
         SideFence := PlotHalfWidth - 330.0
         AddBox(vector3{X := -1485.0, Y := -(330.0 + SideFence * 0.5), Z := FloorTop}, vector3{X := 30.0, Y := SideFence, Z := 60.0}, BtMatWood)
@@ -832,6 +880,11 @@ tycoon_manager := class(creative_device):
         AddCylinder(vector3{X := -1150.0, Y := 0.0, Z := FloorTop}, vector3{X := 240.0, Y := 240.0, Z := 8.0}, BtMatGold)
 
     # ---------- mutations, merge, Brainrotdex ----------
+
+    DevRebirthLater()<suspends>:void =
+        Sleep(3.0)
+        set RunEarned = Max(RunEarned, RebirthCost())
+        DoRebirth()
 
     DevMergeLater()<suspends>:void =
         Sleep(3.0)
@@ -965,6 +1018,102 @@ tycoon_manager := class(creative_device):
         Page.AddWidget(PointSlot(Close, 0.5, 0.88, 0.0, 0.0))
         Page
 
+    # ---------- rebirth + worlds ----------
+
+    CurrentWorld()<transacts>:int = WorldForRebirths(Rebirths)
+    RebirthCost()<transacts>:float = BtRebirthBaseCost * Pow(BtRebirthGrowth, Rebirths * 1.0)
+    RebirthMult()<transacts>:float = Pow(BtRebirthMult, Rebirths * 1.0)
+
+    # Rebuilds the plot when the owner's world differs from what is built (theme = floor material for now).
+    EnsurePlotWorld():void =
+        if (BuiltWorld <> CurrentWorld()):
+            # The conveyor offer lives under the old plot root; drop it cleanly.
+            set CurrentOffer = false
+            BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
+            BuyButton.Disable()
+            if (H := Hud?):
+                H.HideOffer()
+            BuildPlot()
+            set PedestalGroup = false
+            RebuildPedestals()
+
+    NextWorldHint()<transacts>:string =
+        for (Index -> Need : BtWorldRebirths, Need > Rebirths, Index + 1 <= MaxWorld()):
+            return "{WorldName(Index + 1)} unlocks at rebirth {Need}"
+        "All worlds unlocked"
+
+    OnRebirthPressed(Agent:agent):void =
+        if (IsOwner[Agent], Player := player[Agent], PlayerUI := GetPlayerUI[Player]):
+            if (Old := RebirthPage?):
+                PlayerUI.RemoveWidget(Old)
+            Page := BuildRebirthPage()
+            PlayerUI.AddWidget(Page, player_ui_slot{InputMode := ui_input_mode.All})
+            set RebirthPage = option{Page}
+
+    CloseRebirth(Message:widget_message):void =
+        if (Page := RebirthPage?, PlayerUI := GetPlayerUI[Message.Player]):
+            PlayerUI.RemoveWidget(Page)
+        set RebirthPage = false
+
+    ConfirmRebirth(Message:widget_message):void =
+        CloseRebirth(Message)
+        if (IsOwner[Message.Player]):
+            DoRebirth()
+
+    BuildRebirthPage():canvas =
+        Page := canvas{}
+        Backdrop := canvas_slot:
+            Widget := color_block{DefaultColor := BtBlack, DefaultOpacity := 0.85}
+            Anchors := anchors{Minimum := vector2{X := 0.0, Y := 0.0}, Maximum := vector2{X := 1.0, Y := 1.0}}
+            Offsets := margin{}
+        Page.AddWidget(Backdrop)
+        Cost := RebirthCost()
+        Ready := if (RunEarned >= Cost) then true else false
+        NextMult := Pow(BtRebirthMult, (Rebirths + 1) * 1.0)
+        NextWorld := WorldForRebirths(Rebirths + 1)
+        Lines := array:
+            ("REBIRTH {Rebirths + 1}", 60.0, BtGold)
+            ("Earned this run: ${FormatNum(RunEarned)}  /  needed: ${FormatNum(Cost)}", 28.0, if (Ready?) then BtGreen else BtRed)
+            ("YOU KEEP:  Brainrotdex  +  income x{FormatNum(NextMult)} forever", 26.0, BtGreen)
+            ("YOU LOSE:  cash, brainrots on pedestals, base upgrades", 26.0, BtRed)
+            (if (NextWorld > CurrentWorld()) then "NEW WORLD UNLOCKS: {WorldName(NextWorld)} - new brainrots in your portal!" else NextWorldHint(), 26.0, BtUpgradeBlue)
+        for (Index -> Line : Lines):
+            Label := MakeText(Line(1), Line(2))
+            Label.SetText(BtMsg(Line(0)))
+            Page.AddWidget(PointSlot(Label, 0.5, 0.2 + 0.09 * (Index * 1.0), 0.0, 0.0))
+        Confirm := button_loud{DefaultText := BtMsg(if (Ready?) then "REBIRTH NOW" else "NOT ENOUGH YET")}
+        Confirm.SetEnabled(Ready)
+        Confirm.OnClick().Subscribe(ConfirmRebirth)
+        Page.AddWidget(PointSlot(Confirm, 0.42, 0.75, 0.0, 0.0))
+        Cancel := button_loud{DefaultText := BtMsg("CANCEL")}
+        Cancel.OnClick().Subscribe(CloseRebirth)
+        Page.AddWidget(PointSlot(Cancel, 0.58, 0.75, 0.0, 0.0))
+        Page
+
+    DoRebirth():void =
+        if (RunEarned < RebirthCost()):
+            FlashOwner("NOT ENOUGH EARNED FOR REBIRTH", BtRed)
+            return
+        OldWorld := CurrentWorld()
+        set Rebirths += 1
+        set Cash = StartCash
+        set Bank = 0.0
+        set RunEarned = 0.0
+        set Bought = array{}
+        for (Slot : Slots, Owned := Slot?):
+            Owned.Visual.RemoveFromParent()
+        ResetSlots()
+        EnsurePlotWorld()
+        RebuildPedestals()
+        RefreshUpgradeButton()
+        UpdateHud()
+        SaveNow()
+        Print("BT: plot {PlotIndex} rebirth -> {Rebirths}, world {CurrentWorld()}")
+        if (CurrentWorld() > OldWorld):
+            FlashOwner("NEW WORLD: {WorldName(CurrentWorld())}!", BtUpgradeBlue)
+        else:
+            FlashOwner("REBIRTH {Rebirths}!  income x{FormatNum(RebirthMult())}", BtGold)
+
     # ---------- base upgrades ----------
 
     UpgradeBought(Id:int)<transacts><decides>:void =
@@ -1092,4 +1241,9 @@ tycoon_manager := class(creative_device):
             AddHubPart(Root, Kiosk, vector3{X := 420.0, Y := 420.0, Z := FloorTop + 30.0}, BtMatGold, true)
             AddHubPart(Root, Kiosk + vector3{X := 0.0, Y := 0.0, Z := FloorTop + 30.0}, vector3{X := 300.0, Y := 300.0, Z := 420.0}, BtMatDark, true)
             AddHubPart(Root, Kiosk + vector3{X := 0.0, Y := 0.0, Z := FloorTop + 450.0}, vector3{X := 360.0, Y := 360.0, Z := 40.0}, BtMatPortal, true)
+            # Rebirth altar (between the bridges to plot 2 and plot 3).
+            Altar := vector3{X := -1732.0, Y := 1000.0, Z := 0.0}
+            AddHubPart(Root, Altar, vector3{X := 420.0, Y := 420.0, Z := FloorTop + 30.0}, BtMatDark, true)
+            AddHubPart(Root, Altar + vector3{X := 0.0, Y := 0.0, Z := FloorTop + 30.0}, vector3{X := 260.0, Y := 260.0, Z := 300.0}, BtMatWhite, true)
+            AddHubPart(Root, Altar + vector3{X := 0.0, Y := 0.0, Z := FloorTop + 330.0}, vector3{X := 200.0, Y := 200.0, Z := 200.0}, BtMatRarity + 4, false)
             Print("BT: hub built")

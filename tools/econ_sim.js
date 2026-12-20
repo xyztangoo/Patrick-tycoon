@@ -73,11 +73,13 @@ function simulate(seed, hours) {
       }
     }
   };
+  const world = () => { let w = 1; RB.worldRebirths.forEach((n, i) => { if (rebirths >= n) w = i + 1; }); return w; };
   const rollOffer = () => {
-    let tot = 0; const w = BR.map(b => { const x = b.weight * (b.rarity >= 1 ? E.luck : 1); tot += x; return x; });
+    const pool = BR.filter(b => b.world <= world());
+    let tot = 0; const w = pool.map(b => { const x = b.weight * (b.rarity >= 1 ? E.luck : 1); tot += x; return x; });
     let r = rand() * tot;
-    let def = BR[BR.length - 1];
-    for (let i = 0; i < BR.length; i++) { r -= w[i]; if (r <= 0) { def = BR[i]; break; } }
+    let def = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { def = pool[i]; break; } }
     let m = rand(), mut = 0;
     for (const x of MU.mutations) { if (m < x.chance) { mut = x.id; break; } m -= x.chance; }
     return { def, mut };
@@ -98,11 +100,11 @@ function simulate(seed, hours) {
     cash -= price; ped.push({ def, tier: 0, mut: offer.mut, paid: price }); dex.add(def.id);
     bestRarity = Math.max(bestRarity, def.rarity);
     if (def.rarity > bestEver) { bestEver = def.rarity; }
-    mark('r' + def.rarity);
+    mark('r' + def.rarity); if (def.world > 1) mark('w' + def.world + 'r' + def.rarity);
     merge();
   };
   const doRebirth = () => {
-    rebirths++; mark('rebirth' + rebirths);
+    rebirths++; mark('rebirth' + rebirths); if (world() >= 2) mark('world2'); if (world() >= 3) mark('world3');
     cash = CFG.startCash; bank = 0; earned = 0; ped = []; owned.clear(); nextUp = 0; E = eff();
   };
 
@@ -163,7 +165,8 @@ console.log('\nMilestones (median):');
 mil('first Rare', 'r1'); mil('first Epic', 'r2', '3-5 min'); mil('first Legendary', 'r3', '12-18 min');
 mil('first Mythic', 'r4', '2-3 h'); mil('first Secret', 'r5', 'weeks');
 mil('first Gold merge', 'merge1Min'); mil('first Diamond', 'merge2Min');
-for (let i = 1; i <= 5; i++) mil('rebirth ' + i, 'rebirth' + i, i === 1 ? '45-60 min' : '');
+mil('WORLD 2 reached', 'world2', '3-5 h'); mil('WORLD 3 reached', 'world3', '8-15 h'); mil('first W2 Mythic', 'w2r4'); mil('first W3 Mythic', 'w3r4');
+for (let i = 1; i <= 9; i++) mil('rebirth ' + i, 'rebirth' + i, i === 1 ? '45-60 min' : '');
 const sh = median(runs.map(r => r.secretHours));
 const r0 = runs[0];
 console.log(`\nSecret: p per offer at end state = ${(median(runs.map(r => r.pSecretOffer)) * 100).toExponential(2)} %, interval ${r0.finalInterval.toFixed(2)} s, luck x${r0.finalLuck.toFixed(2)}`);

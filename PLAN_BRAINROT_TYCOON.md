@@ -208,6 +208,19 @@ Patryk Kapusteczka `<OPIS>` = `a giant brown European hare sitting upright like 
 
 > **Prompt (Etap 11):** `World art pass: Blender scripts (tools\blender_*.py) for plot island, conveyor (UV-scrolling material), portal ring, pedestals (rarity emissive rim), hub plaza with cabbage fountain; materials in UEFN (master + instances), Niagara-free fallbacks if needed; sky/lighting setup. Before/after screenshots from fixed cameras. Commit.`
 
+### ETAP 11A — Piętra i strefy wyspy (zatwierdzone 2026-12-20)
+- Kupowane rozbudowy wyspy: 2. piętro z balkonem i schodami (więcej cokołów), strefa VIP na Mythic/Secret, ogród. Wyspa fizycznie rośnie.
+- **Zrobione gdy:** min. 3 rozbudowy widoczne w grze, zapisane, zbalansowane w econ_sim.
+
+### ETAP 13A — Deszcz brainrotów (zatwierdzone 2026-12-20)
+- Co kilka minut nad wyspą gracza spadają monety / darmowe postacie; trzeba biegać i zbierać (aktywna rozgrywka, dobre na klipy).
+
+### ETAP 13B — Parkour do sekretnej wyspy (zatwierdzone 2026-12-20)
+- Trasa skakania z Huba w górę; na szczycie skrzynka (rzadka postać / mutacja), nagroda raz dziennie.
+
+### ETAP 13C — Wydarzenia serwerowe (zatwierdzone 2026-12-20)
+- Np. „Złoty Portal” 2 min lepszych szans dla wszystkich, wspólne cele serwera (np. 50 merge → nagroda dla wszystkich). Bez kradzieży.
+
 ### ETAP 12 — Dźwięki
 Własne krótkie okrzyki/efekty (bez nagrań z TikToka): kupno, zebranie $, merge, mutacja, rebirth, okrzyk każdej rzadkości, „KA-PU-STECZ-KA!”.
 Narzędzia: ElevenLabs Sound Effects / Stable Audio (licencja!), muzyka w tle: Suno (plan komercyjny) lub CC0.
@@ -242,7 +255,7 @@ Zasady: brak kół fortuny, brak „boostów szczęścia”, neutralne teksty pr
 > **Prompt (Etap 15):** `Onboarding: guided steps with HUD arrow/highlight for the first purchase, place, collect; scripted luck (guaranteed Rare at ~2 min, Epic at ~4 min for new saves). Branding: logo (gen_logo.ps1 variant) and 1920x1080 thumbnail (renders of Patryk, Tung Tung, Tralalero on a plot + coins, composited by gen_thumbnail.ps1). Commit.`
 
 ### ETAP 16 — Testy i publikacja
-**Przed publikacją:** na urządzeniu tycoon_manager ResetSaveOnJoin = false, DevStarterBrainrots = 0, DevStartUpgrades = 0, DevTestMerge = false, DevForceMutation = 0 (na wszystkich 6 urządzeniach), IncomeMultiplier = 1. Id postaci zawsze < 1000 (kodowanie zapisu). Zapis w sesji testowej znika po Push/StopSession, przeżywa tylko restart rundy.
+**Przed publikacją:** na urządzeniu tycoon_manager ResetSaveOnJoin = false, DevStarterBrainrots = 0, DevStartUpgrades = 0, DevTestMerge = false, DevForceMutation = 0, DevStartRebirths = 0, DevTestRebirth = false (na wszystkich 6 urządzeniach), IncomeMultiplier = 1. Id postaci zawsze < 1000 (kodowanie zapisu). Zapis w sesji testowej znika po Push/StopSession, przeżywa tylko restart rundy.
 Checklista: solo (szybki test z mnożnikiem ×100 w trybie DEV), 2+ graczy, restart sesji (zapis), budżet pamięci, log bez błędów, przegląd kodu (Sonnet), wersja prywatna → koledzy → publiczna.
 
 ---

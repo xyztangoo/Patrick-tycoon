@@ -238,5 +238,165 @@
     "income": 83000000000000,
     "weight": 0.001,
     "world": 1
+  },
+  {
+    "id": 25,
+    "key": "W2R01",
+    "name": "Cocconutto Sabbiolino",
+    "rarity": 1,
+    "price": 750,
+    "income": 34.2,
+    "weight": 4.5,
+    "world": 2
+  },
+  {
+    "id": 26,
+    "key": "W2R02",
+    "name": "Pinguino Surfarello",
+    "rarity": 1,
+    "price": 1680,
+    "income": 84,
+    "weight": 4.5,
+    "world": 2
+  },
+  {
+    "id": 27,
+    "key": "W2E01",
+    "name": "Granchio Maracasso",
+    "rarity": 2,
+    "price": 6000,
+    "income": 276,
+    "weight": 2,
+    "world": 2
+  },
+  {
+    "id": 28,
+    "key": "W2E02",
+    "name": "Tropicalo Bumbalo",
+    "rarity": 2,
+    "price": 12900,
+    "income": 690,
+    "weight": 2,
+    "world": 2
+  },
+  {
+    "id": 29,
+    "key": "W2L01",
+    "name": "Delfinetto Cocktailo",
+    "rarity": 3,
+    "price": 7500000,
+    "income": 390000,
+    "weight": 1.125,
+    "world": 2
+  },
+  {
+    "id": 30,
+    "key": "W2L02",
+    "name": "Squalo Ombrellone",
+    "rarity": 3,
+    "price": 16500000,
+    "income": 930000,
+    "weight": 1.125,
+    "world": 2
+  },
+  {
+    "id": 31,
+    "key": "W2M01",
+    "name": "Polpo Tikitaka",
+    "rarity": 4,
+    "price": 1200000000000,
+    "income": 72000000000,
+    "weight": 0.7,
+    "world": 2
+  },
+  {
+    "id": 32,
+    "key": "W2M02",
+    "name": "Kakatua Lavalampo",
+    "rarity": 4,
+    "price": 1560000000000,
+    "income": 96000000000,
+    "weight": 0.7,
+    "world": 2
+  },
+  {
+    "id": 33,
+    "key": "W3R01",
+    "name": "Pupazzo Nevicozzo",
+    "rarity": 1,
+    "price": 2250,
+    "income": 102.60000000000001,
+    "weight": 4.5,
+    "world": 3
+  },
+  {
+    "id": 34,
+    "key": "W3R02",
+    "name": "Gelatino Brrrino",
+    "rarity": 1,
+    "price": 5040,
+    "income": 252,
+    "weight": 4.5,
+    "world": 3
+  },
+  {
+    "id": 35,
+    "key": "W3E01",
+    "name": "Orsetto Igloolo",
+    "rarity": 2,
+    "price": 18000,
+    "income": 828,
+    "weight": 2,
+    "world": 3
+  },
+  {
+    "id": 36,
+    "key": "W3E02",
+    "name": "Slittino Ghiacciolo",
+    "rarity": 2,
+    "price": 38700,
+    "income": 2070,
+    "weight": 2,
+    "world": 3
+  },
+  {
+    "id": 37,
+    "key": "W3L01",
+    "name": "Yeti Spaghettino",
+    "rarity": 3,
+    "price": 22500000,
+    "income": 1170000,
+    "weight": 1.125,
+    "world": 3
+  },
+  {
+    "id": 38,
+    "key": "W3L02",
+    "name": "Pinguinetto Turbino",
+    "rarity": 3,
+    "price": 49500000,
+    "income": 2790000,
+    "weight": 1.125,
+    "world": 3
+  },
+  {
+    "id": 39,
+    "key": "W3M01",
+    "name": "Mammuto Cioccolatto",
+    "rarity": 4,
+    "price": 3600000000000,
+    "income": 216000000000,
+    "weight": 0.7,
+    "world": 3
+  },
+  {
+    "id": 40,
+    "key": "W3M02",
+    "name": "Aurora Bumbolina",
+    "rarity": 4,
+    "price": 4680000000000,
+    "income": 288000000000,
+    "weight": 0.7,
+    "world": 3
   }
 ]

@@ -48,7 +48,7 @@ L.push('', '# Mutations (rolled on portal spawn). Id 0 = none.', 'bt_mutation_de
 L.push('BtMutations : []bt_mutation_def = array:');
 for (const m of mutations.mutations) L.push(`    bt_mutation_def{Id := ${m.id}, Name := ${str(m.name)}, Mult := ${f(m.mult)}, Chance := ${f(m.chance)}}`);
 L.push('', 'BtTierMults : []float = array{' + mutations.tierMults.map(f).join(', ') + '}', `BtDexBonusPerEntry:float = ${f(mutations.dexBonusPerEntry)}`);
-L.push('', `BtRebirthBaseCost:float = ${f(rebirth.baseCost)}`, `BtRebirthGrowth:float = ${f(rebirth.growth)}`, `BtRebirthMult:float = ${f(rebirth.multiplier)}`, '');
+L.push('', `BtRebirthBaseCost:float = ${f(rebirth.baseCost)}`, `BtRebirthGrowth:float = ${f(rebirth.growth)}`, `BtRebirthMult:float = ${f(rebirth.multiplier)}`, `BtWorldRebirths : []int = array{${rebirth.worldRebirths.join(', ')}}`, '');
 const out = path.join(root, 'BrainrotTycoon', 'Content', 'brainrot_data.verse');
 fs.writeFileSync(out, L.join('\n'));
 console.log(`wrote ${out}: ${brainrots.length} brainrots, ${upgrades.length} upgrades`);
