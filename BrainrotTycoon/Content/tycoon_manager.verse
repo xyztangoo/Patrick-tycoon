@@ -79,6 +79,7 @@ bt_hud := class:
     OfferName : text_block
     OfferInfo : text_block
     FlashText : text_block
+    UpgradeText : text_block
     var FlashVersion : int = 0
 
     ShowOffer(Def:bt_brainrot_def):void =
@@ -116,6 +117,7 @@ MakeBtHud():bt_hud =
         OfferName := MakeText(52.0, BtWhite)
         OfferInfo := MakeText(28.0, BtWhite)
         FlashText := MakeText(56.0, BtWhite)
+        UpgradeText := MakeText(22.0, BtUpgradeBlue)
     Hud.Root.AddWidget(PointSlot(Hud.CashText, 0.5, 0.0, 0.0, 70.0))
     Hud.Root.AddWidget(PointSlot(Hud.IncomeText, 0.5, 0.0, 0.0, 122.0))
     Hud.Root.AddWidget(PointSlot(Hud.BankText, 0.5, 0.0, 0.0, 162.0))
@@ -123,12 +125,14 @@ MakeBtHud():bt_hud =
     Hud.Root.AddWidget(PointSlot(Hud.OfferName, 0.5, 1.0, 0.0, -205.0))
     Hud.Root.AddWidget(PointSlot(Hud.OfferInfo, 0.5, 1.0, 0.0, -158.0))
     Hud.Root.AddWidget(PointSlot(Hud.FlashText, 0.5, 0.35, 0.0, 0.0))
+    Hud.Root.AddWidget(PointSlot(Hud.UpgradeText, 0.5, 0.0, 0.0, 196.0))
     Hud.HideOffer()
     Hud.FlashText.SetVisibility(widget_visibility.Collapsed)
     Hud
 
 # ---------- Scene Graph entity types ----------
 bt_part_entity<public> := class<concrete>(entity){}
+BtUpgradeBlue:color = color{R := 0.35, G := 0.75, B := 1.0}
 # Root of one plot (or of the hub, Key = -1); found again by Key after a round restart so parts never stack.
 bt_plot_root<public> := class<concrete>(entity):
     var Key : int = 0
@@ -216,6 +220,8 @@ tycoon_manager := class(creative_device):
     @editable BuyButton : button_device = button_device{}
     # Trigger on the piggy bank pad (collects the accumulated cash).
     @editable CollectTrigger : trigger_device = trigger_device{}
+    # Buys the next base upgrade (one button, it always offers the next one in the chain).
+    @editable UpgradeButton : button_device = button_device{}
     # Sign above the plot gate (shows the owner's name).
     @editable OwnerSign : billboard_device = billboard_device{}
     # Unique per plot (0..5). Exactly one plot builds the shared hub.
@@ -236,6 +242,8 @@ tycoon_manager := class(creative_device):
     @editable ResetSaveOnJoin : logic = false
     # Testing aid: a brand-new save starts with this many random brainrots on the pedestals (keep 0 for real play).
     @editable DevStarterBrainrots : int = 0
+    # Testing aid: a brand-new save starts with this many base upgrades already bought (keep 0 for real play).
+    @editable DevStartUpgrades : int = 0
 
     # Layout (cm, relative to this device; the plot floor top is at +20).
     FloorTop : float = 20.0
@@ -245,8 +253,49 @@ tycoon_manager := class(creative_device):
     ConveyorEndY : float = 1250.0
     BeltTop : float = 50.0
     PedestalTop : float = 80.0
-    PedestalRowsX : []float = array{-100.0, -550.0}
-    PedestalColsY : []float = array{-900.0, -450.0, 0.0, 450.0, 900.0}
+    PlotHalfWidth : float = 1700.0
+    BaseSlots : int = 10
+    # Upgrade pad (in front of the gate, on the left when you walk in).
+    UpgradePadX : float = -1100.0
+    UpgradePadY : float = 1150.0
+    # 36 pedestal spots in unlock order: the 10 starter ones in the middle, then outward, then the front and back rows.
+    SlotLayout : []vector3 = array:
+        vector3{X := 50.0, Y := -660.0, Z := 0.0}
+        vector3{X := 50.0, Y := -330.0, Z := 0.0}
+        vector3{X := 50.0, Y := 0.0, Z := 0.0}
+        vector3{X := 50.0, Y := 330.0, Z := 0.0}
+        vector3{X := 50.0, Y := 660.0, Z := 0.0}
+        vector3{X := -300.0, Y := -660.0, Z := 0.0}
+        vector3{X := -300.0, Y := -330.0, Z := 0.0}
+        vector3{X := -300.0, Y := 0.0, Z := 0.0}
+        vector3{X := -300.0, Y := 330.0, Z := 0.0}
+        vector3{X := -300.0, Y := 660.0, Z := 0.0}
+        vector3{X := 50.0, Y := -990.0, Z := 0.0}
+        vector3{X := 50.0, Y := 990.0, Z := 0.0}
+        vector3{X := -300.0, Y := -990.0, Z := 0.0}
+        vector3{X := -300.0, Y := 990.0, Z := 0.0}
+        vector3{X := 50.0, Y := -1320.0, Z := 0.0}
+        vector3{X := 50.0, Y := 1320.0, Z := 0.0}
+        vector3{X := -300.0, Y := -1320.0, Z := 0.0}
+        vector3{X := -300.0, Y := 1320.0, Z := 0.0}
+        vector3{X := 400.0, Y := 0.0, Z := 0.0}
+        vector3{X := 400.0, Y := -330.0, Z := 0.0}
+        vector3{X := 400.0, Y := 330.0, Z := 0.0}
+        vector3{X := 400.0, Y := -660.0, Z := 0.0}
+        vector3{X := 400.0, Y := 660.0, Z := 0.0}
+        vector3{X := 400.0, Y := -990.0, Z := 0.0}
+        vector3{X := 400.0, Y := 990.0, Z := 0.0}
+        vector3{X := 400.0, Y := -1320.0, Z := 0.0}
+        vector3{X := 400.0, Y := 1320.0, Z := 0.0}
+        vector3{X := -650.0, Y := 0.0, Z := 0.0}
+        vector3{X := -650.0, Y := -330.0, Z := 0.0}
+        vector3{X := -650.0, Y := 330.0, Z := 0.0}
+        vector3{X := -650.0, Y := 660.0, Z := 0.0}
+        vector3{X := -650.0, Y := -660.0, Z := 0.0}
+        vector3{X := -650.0, Y := 990.0, Z := 0.0}
+        vector3{X := -650.0, Y := -990.0, Z := 0.0}
+        vector3{X := -650.0, Y := 1320.0, Z := 0.0}
+        vector3{X := -650.0, Y := -1320.0, Z := 0.0}
 
     var Origin : vector3 = vector3{}
     var PlotRot : rotation = IdentityRotation()
@@ -259,6 +308,9 @@ tycoon_manager := class(creative_device):
     var LifetimeEarned : float = 0.0
     var Slots : []?bt_owned = array{}
     var CurrentOffer : ?bt_offer = false
+    # Ids of the base upgrades the owner has bought (persisted in bt_save.Upgrades).
+    var Bought : []int = array{}
+    var PedestalGroup : ?entity = false
 
     OnBegin<override>()<suspends>:void =
         set Origin = GetTransform().Translation
@@ -266,12 +318,15 @@ tycoon_manager := class(creative_device):
         GetBtRegistry().Release(PlotIndex)
         ResetSlots()
         BuildPlot()
+        RebuildPedestals()
         if (BuildHub?):
             BuildHubArea()
         UpdateSign()
         BuyButton.InteractedWithEvent.Subscribe(OnBuyPressed)
         BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
         BuyButton.Disable()
+        UpgradeButton.InteractedWithEvent.Subscribe(OnUpgradePressed)
+        RefreshUpgradeButton()
         CollectTrigger.SetMaxTriggerCount(0)
         CollectTrigger.SetResetDelay(0.0)
         CollectTrigger.TriggeredEvent.Subscribe(OnCollectTriggered)
@@ -320,6 +375,9 @@ tycoon_manager := class(creative_device):
             for (Index -> Slot : Slots, Owned := Slot?):
                 Owned.Visual.RemoveFromParent()
             ResetSlots()
+            set Bought = array{}
+            RebuildPedestals()
+            RefreshUpgradeButton()
             # A player still waiting for a plot (more players than plots) takes this one.
             for (Other : GetPlayspace().GetPlayers(), Other <> Player, not MaybeOwner?):
                 OnPlayerAdded(Other)
@@ -343,7 +401,7 @@ tycoon_manager := class(creative_device):
     ResetSlots():void =
         EmptySlot : ?bt_owned = false
         var NewSlots : []?bt_owned = array{}
-        for (X : PedestalRowsX, Y : PedestalColsY):
+        for (Spot : SlotLayout):
             set NewSlots += array{EmptySlot}
         set Slots = NewSlots
 
@@ -364,6 +422,10 @@ tycoon_manager := class(creative_device):
             CurBank := Bank
             CurRun := RunEarned
             CurLife := LifetimeEarned
+            # Keep upgrade ids this version does not know (never lose a purchase).
+            var CurBought : []int = Bought
+            for (Id : Old.Upgrades, not FindUpgrade(Id)?):
+                set CurBought += array{Id}
             # Never drop saved brainrots we could not restore (unknown id, or beyond the current pedestal count).
             var CurOwned : []int = EncodeSlots()
             for (Index -> Code : Old.Owned, Code > 0, not FindDef(DecodeId(Code))?):
@@ -378,7 +440,7 @@ tycoon_manager := class(creative_device):
                 RunEarned := CurRun
                 LifetimeEarned := CurLife
                 Owned := CurOwned
-                Upgrades := Old.Upgrades
+                Upgrades := CurBought
                 Rebirths := Old.Rebirths
                 DexBits := Old.DexBits
                 LastSeen := Now
@@ -394,6 +456,7 @@ tycoon_manager := class(creative_device):
         set Bank = 0.0
         set RunEarned = 0.0
         set LifetimeEarned = 0.0
+        set Bought = array{}
         if (ResetSaveOnJoin?):
             if (set BtSaves[Player] = bt_save{}) {}
             Print("BT: save wiped (ResetSaveOnJoin)")
@@ -402,6 +465,8 @@ tycoon_manager := class(creative_device):
             set Bank = Save.Bank
             set RunEarned = Save.RunEarned
             set LifetimeEarned = Save.LifetimeEarned
+            set Bought = for (Id : Save.Upgrades, FindUpgrade(Id)?):
+                Id
             var Restored : int = 0
             for (Index -> Code : Save.Owned, Code > 0, Index < Slots.Length):
                 if (Def := FindDef(DecodeId(Code))?):
@@ -419,10 +484,15 @@ tycoon_manager := class(creative_device):
                     spawn{H.Flash("WELCOME BACK! +${FormatNum(Earned)} in {FormatDuration(Capped)}", BtGold, 5.0)}
         else:
             Print("BT: new player - fresh save")
+            for (Step := 1..DevStartUpgrades, Next := NextUpgrade()?):
+                set Bought += array{Next.Id}
             for (Index -> Slot : Slots, Index < DevStarterBrainrots):
                 Def := RollBrainrot()
                 Visual := SpawnBrainrotVisual(Def, SlotPosition(Index))
                 if (set Slots[Index] = option{bt_owned{Def := Def, Visual := Visual}}) {}
+        RebuildPedestals()
+        RefreshUpgradeButton()
+        Print("BT: plot {PlotIndex} - {Bought.Length} upgrades, {UnlockedSlots()} pedestals unlocked")
         SaveNow()
 
     IsOwner(Agent:agent)<transacts><decides>:void =
@@ -436,7 +506,7 @@ tycoon_manager := class(creative_device):
         var Sum : float = 0.0
         for (Slot : Slots, Owned := Slot?):
             set Sum += Owned.Def.Income
-        Sum * IncomeMultiplier
+        Sum * IncomeMultiplier * UpgradeProduct(3)
 
     IncomeLoop()<suspends>:void =
         var Ticks : int = 0
@@ -446,6 +516,8 @@ tycoon_manager := class(creative_device):
                 set Bank += TotalIncome() * 0.25
             UpdateHud()
             set Ticks += 1
+            if (Mod[Ticks, 8] = 0, HasAutoCollect[], Bank >= 1.0):
+                CollectBank(true)
             if (Ticks >= 40):
                 set Ticks = 0
                 SaveNow()
@@ -461,30 +533,28 @@ tycoon_manager := class(creative_device):
             spawn{H.Flash(Text, InColor, 1.6)}
 
     OnCollectTriggered(MaybeAgent:?agent):void =
-        if (Agent := MaybeAgent?, IsOwner[Agent]):
-            if (Bank >= 1.0):
-                Amount := Bank
-                set Cash += Amount
-                set Bank = 0.0
-                set RunEarned += Amount
-                set LifetimeEarned += Amount
-                FlashOwner("+${FormatNum(Amount)}", BtGold)
-                UpdateHud()
-                SaveNow()
+        if (Agent := MaybeAgent?, IsOwner[Agent], Bank >= 1.0):
+            CollectBank(false)
+            SaveNow()
+
+    CollectBank(Quiet:logic):void =
+        Amount := Bank
+        set Cash += Amount
+        set Bank = 0.0
+        set RunEarned += Amount
+        set LifetimeEarned += Amount
+        if (not Quiet?):
+            FlashOwner("+${FormatNum(Amount)}", BtGold)
+        UpdateHud()
 
     FirstFreeSlot()<transacts>:?int =
-        for (Index -> Slot : Slots, not Slot?):
+        for (Index -> Slot : Slots, Index < UnlockedSlots(), not Slot?):
             return option{Index}
         false
 
     SlotPosition(Index:int):vector3 =
-        Rows := PedestalRowsX.Length
-        Cols := PedestalColsY.Length
-        Row := if (Q := Floor[(Index * 1.0) / (Cols * 1.0)]) then Q else 0
-        Col := Index - Row * Cols
-        X := if (V := PedestalRowsX[Row]) then V else 0.0
-        Y := if (V := PedestalColsY[Col]) then V else 0.0
-        ToWorld(vector3{X := X, Y := Y, Z := PedestalTop})
+        Spot := if (V := SlotLayout[Index]) then V else vector3{}
+        ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := PedestalTop})
 
     OnBuyPressed(Agent:agent):void =
         if (not IsOwner[Agent]):
@@ -515,12 +585,13 @@ tycoon_manager := class(creative_device):
 
     RollBrainrot():bt_brainrot_def =
         var Total : float = 0.0
+        Luck := UpgradeProduct(2)
         for (Def : BtBrainrots):
-            set Total += Def.Weight
+            set Total += RollWeight(Def, Luck)
         Roll := GetRandomFloat(0.0, Total)
         var Acc : float = 0.0
         for (Def : BtBrainrots):
-            set Acc += Def.Weight
+            set Acc += RollWeight(Def, Luck)
             if (Roll <= Acc):
                 return Def
         BtDefaultDef
@@ -530,7 +601,7 @@ tycoon_manager := class(creative_device):
             if (MaybeOwner?):
                 Def := RollBrainrot()
                 spawn{RunConveyor(Def)}
-                Sleep(PortalInterval)
+                Sleep(EffectiveInterval())
             else:
                 Sleep(1.0)
 
@@ -546,7 +617,7 @@ tycoon_manager := class(creative_device):
             H.ShowOffer(Def)
         # Never wait longer than the portal interval, so two offers cannot share the booth.
         race:
-            Sleep(Min(BoothSeconds, PortalInterval - 0.5))
+            Sleep(Min(BoothSeconds, EffectiveInterval() - 0.5))
             Offer.SoldEvent.Await()
         if (Offer.Sold?):
             if (H := Hud?):
@@ -639,10 +710,11 @@ tycoon_manager := class(creative_device):
             Print("BT: WARNING - no simulation entity, plot not built")
             return
         # Floor 30 x 24 m and a low wooden fence.
-        AddBox(vector3{}, vector3{X := 3000.0, Y := 2400.0, Z := FloorTop}, BtMatGrass)
-        AddBox(vector3{X := 1485.0, Y := 0.0, Z := FloorTop}, vector3{X := 30.0, Y := 2400.0, Z := 60.0}, BtMatWood)
-        AddBox(vector3{X := -1485.0, Y := -750.0, Z := FloorTop}, vector3{X := 30.0, Y := 900.0, Z := 60.0}, BtMatWood)
-        AddBox(vector3{X := -1485.0, Y := 750.0, Z := FloorTop}, vector3{X := 30.0, Y := 900.0, Z := 60.0}, BtMatWood)
+        AddBox(vector3{}, vector3{X := 3000.0, Y := PlotHalfWidth * 2.0, Z := FloorTop}, BtMatGrass)
+        AddBox(vector3{X := 1485.0, Y := 0.0, Z := FloorTop}, vector3{X := 30.0, Y := PlotHalfWidth * 2.0, Z := 60.0}, BtMatWood)
+        SideFence := PlotHalfWidth - 330.0
+        AddBox(vector3{X := -1485.0, Y := -(330.0 + SideFence * 0.5), Z := FloorTop}, vector3{X := 30.0, Y := SideFence, Z := 60.0}, BtMatWood)
+        AddBox(vector3{X := -1485.0, Y := 330.0 + SideFence * 0.5, Z := FloorTop}, vector3{X := 30.0, Y := SideFence, Z := 60.0}, BtMatWood)
         # Gate towards the hub and a bridge reaching the hub floor.
         AddBox(vector3{X := -1485.0, Y := -330.0, Z := FloorTop}, vector3{X := 60.0, Y := 60.0, Z := 420.0}, BtMatWood)
         AddBox(vector3{X := -1485.0, Y := 330.0, Z := FloorTop}, vector3{X := 60.0, Y := 60.0, Z := 420.0}, BtMatWood)
@@ -650,8 +722,8 @@ tycoon_manager := class(creative_device):
         BridgeStart := -1500.0
         BridgeEnd := -(Distance(Origin, HubCenter) - HubRadius) - 40.0
         AddBox(vector3{X := (BridgeStart + BridgeEnd) * 0.5, Y := 0.0, Z := 0.0}, vector3{X := BridgeStart - BridgeEnd, Y := 600.0, Z := FloorTop}, BtMatWood)
-        AddBox(vector3{X := 0.0, Y := 1185.0, Z := FloorTop}, vector3{X := 3000.0, Y := 30.0, Z := 60.0}, BtMatWood)
-        AddBox(vector3{X := 0.0, Y := -1185.0, Z := FloorTop}, vector3{X := 3000.0, Y := 30.0, Z := 60.0}, BtMatWood)
+        AddBox(vector3{X := 0.0, Y := PlotHalfWidth - 15.0, Z := FloorTop}, vector3{X := 3000.0, Y := 30.0, Z := 60.0}, BtMatWood)
+        AddBox(vector3{X := 0.0, Y := -(PlotHalfWidth - 15.0), Z := FloorTop}, vector3{X := 3000.0, Y := 30.0, Z := 60.0}, BtMatWood)
         # Conveyor belt with white rails.
         AddBox(vector3{X := ConveyorX, Y := 50.0, Z := FloorTop}, vector3{X := 240.0, Y := 2500.0, Z := BeltTop - FloorTop}, BtMatDark)
         AddBox(vector3{X := ConveyorX - 135.0, Y := 50.0, Z := FloorTop}, vector3{X := 30.0, Y := 2500.0, Z := 50.0}, BtMatWhite)
@@ -668,11 +740,99 @@ tycoon_manager := class(creative_device):
         AddBox(vector3{X := ConveyorX, Y := PortalY - 15.0, Z := BeltTop}, vector3{X := 300.0, Y := 10.0, Z := 300.0}, BtMatPortal)
         # Drop pit at the conveyor end.
         AddBox(vector3{X := ConveyorX, Y := ConveyorEndY + 60.0, Z := 1.0}, vector3{X := 260.0, Y := 160.0, Z := FloorTop + 1.0}, BtMatDark)
-        # 10 pedestals.
-        for (X : PedestalRowsX, Y : PedestalColsY):
-            AddCylinder(vector3{X := X, Y := Y, Z := FloorTop}, vector3{X := 170.0, Y := 170.0, Z := PedestalTop - FloorTop}, BtMatWhite)
+        # Upgrade pad (blue ring under the upgrade button).
+        AddCylinder(vector3{X := UpgradePadX, Y := UpgradePadY, Z := FloorTop}, vector3{X := 260.0, Y := 260.0, Z := 6.0}, BtMatRarity + 1)
         # Piggy bank pad.
         AddCylinder(vector3{X := -1150.0, Y := 0.0, Z := FloorTop}, vector3{X := 240.0, Y := 240.0, Z := 8.0}, BtMatGold)
+
+    # ---------- base upgrades ----------
+
+    UpgradeBought(Id:int)<transacts><decides>:void =
+        Bought.Find[Id]
+
+    # Product of Value over bought upgrades of one Kind (1 speed, 2 luck, 3 bank).
+    UpgradeProduct(Kind:int)<transacts>:float =
+        var P : float = 1.0
+        for (Def : BtUpgrades, Def.Kind = Kind, UpgradeBought[Def.Id]):
+            set P *= Def.Value
+        P
+
+    UnlockedSlots()<transacts>:int =
+        var Count : int = BaseSlots
+        for (Def : BtUpgrades, Def.Kind = 0, UpgradeBought[Def.Id], Add := Int[Def.Value]):
+            set Count += Add
+        Min(Count, SlotLayout.Length)
+
+    HasAutoCollect()<transacts><decides>:void =
+        Found := for (Def : BtUpgrades, Def.Kind = 4, UpgradeBought[Def.Id]):
+            Def.Id
+        Found.Length > 0
+
+    EffectiveInterval()<transacts>:float = Max(1.5, PortalInterval * UpgradeProduct(1))
+
+    RollWeight(Def:bt_brainrot_def, Luck:float)<computes>:float =
+        if (Def.Rarity >= 1) then Def.Weight * Luck else Def.Weight
+
+    NextUpgrade()<transacts>:?bt_upgrade_def =
+        for (Def : BtUpgrades, not UpgradeBought[Def.Id], (Def.Requires = 0 or UpgradeBought[Def.Requires])):
+            return option{Def}
+        false
+
+    RefreshUpgradeButton():void =
+        if (not MaybeOwner?):
+            UpgradeButton.SetInteractionText(BtMsg("Upgrades"))
+            UpgradeButton.Disable()
+            if (H := Hud?):
+                H.UpgradeText.SetText(BtMsg(""))
+        else if (Next := NextUpgrade()?):
+            UpgradeButton.SetInteractionText(BtMsg("Upgrade: {Next.Name} - ${FormatNum(Next.Cost)}"))
+            UpgradeButton.Enable()
+            if (H := Hud?):
+                H.UpgradeText.SetText(BtMsg("NEXT UPGRADE: {Next.Name}  -  ${FormatNum(Next.Cost)}  (blue pad by the gate)"))
+        else:
+            UpgradeButton.SetInteractionText(BtMsg("All upgrades bought!"))
+            UpgradeButton.Disable()
+            if (H := Hud?):
+                H.UpgradeText.SetText(BtMsg("ALL UPGRADES BOUGHT"))
+
+    OnUpgradePressed(Agent:agent):void =
+        if (not IsOwner[Agent]):
+            return
+        if (Next := NextUpgrade()?):
+            if (Cash < Next.Cost):
+                FlashOwner("NOT ENOUGH CASH", BtRed)
+                return
+            set Cash -= Next.Cost
+            set Bought += array{Next.Id}
+            if (Next.Kind = 0):
+                RebuildPedestals()
+            FlashOwner("{Next.Name}!", BtUpgradeBlue)
+            RefreshUpgradeButton()
+            UpdateHud()
+            SaveNow()
+
+    # Unlocked spots get a white pedestal, locked ones a dark disc that hints at the expansion.
+    RebuildPedestals():void =
+        if (Old := PedestalGroup?):
+            Old.RemoveFromParent()
+        set PedestalGroup = false
+        if (Plot := PlotRoot?):
+            Group := bt_part_entity{}
+            Plot.AddEntities(array{Group})
+            Group.SetGlobalTransform(FromTransform(transform{Translation := Origin, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+            set PedestalGroup = option{Group}
+            Unlocked := UnlockedSlots()
+            for (Index -> Spot : SlotLayout):
+                Part := bt_part_entity{}
+                Mesh := BT.Graybox.SM_GB_Cylinder{Entity := Part}
+                Part.AddComponents(array{Mesh})
+                Group.AddEntities(array{Part})
+                if (Index < Unlocked):
+                    Part.SetGlobalTransform(FromTransform(MakeXform(ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := FloorTop}), PlotRot, vector3{X := 170.0, Y := 170.0, Z := PedestalTop - FloorTop})))
+                    SetCylinderMat(Mesh, BtMatWhite)
+                else:
+                    Part.SetGlobalTransform(FromTransform(MakeXform(ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := FloorTop}), PlotRot, vector3{X := 130.0, Y := 130.0, Z := 2.0})))
+                    SetCylinderMat(Mesh, BtMatWood)
 
     # ---------- shared hub (built by the plot with BuildHub = true) ----------
 

@@ -59,3 +59,8 @@ FormatDuration(Seconds:float):string =
         ToString(Minutes) + "m"
     else:
         ToString(Total) + "s"
+
+FindUpgrade(Id:int)<computes>:?bt_upgrade_def =
+    for (Def : BtUpgrades, Def.Id = Id):
+        return option{Def}
+    false

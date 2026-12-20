@@ -164,7 +164,7 @@
     "name": "Extra Pedestals 9",
     "cost": 36000000,
     "type": "pedestals",
-    "value": 3,
+    "value": 2,
     "requires": 20
   },
   {
@@ -206,5 +206,13 @@
     "type": "bank_mult",
     "value": 1.25,
     "requires": 25
+  },
+  {
+    "id": 27,
+    "name": "Auto Collector",
+    "cost": 1500000000,
+    "type": "auto_collect",
+    "value": 1,
+    "requires": 26
   }
 ]

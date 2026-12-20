@@ -10,7 +10,7 @@ const RARITY = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Secret'];
 const TIER_MULT = [1, 5, 25];
 const CFG = {
   startCash: 60, baseInterval: 4.0, minInterval: 1.5, offerWindow: 3.5, sellRatio: 0.5,
-  collectEvery: 20, basePedestals: 10, maxPedestals: 40, tick: 0.25, upgradeSaveSeconds: 30, maxSwapPayback: 120,
+  collectEvery: 20, basePedestals: 10, maxPedestals: 36, tick: 0.25, upgradeSaveSeconds: 30, maxSwapPayback: 120,
 };
 const SNAP_MIN = [1, 3, 5, 10, 15, 30, 45, 60, 90, 120, 180];
 

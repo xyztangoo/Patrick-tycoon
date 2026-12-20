@@ -52,7 +52,7 @@ BtBrainrots : []bt_brainrot_def = array:
     bt_brainrot_def{Id := 23, Key := "M02", Name := "Tung Tung Tung Sahur", Rarity := 4, Price := 520000000000.0, Income := 32000000000.0, Weight := 0.7, World := 1}
     bt_brainrot_def{Id := 24, Key := "SEC01", Name := "Patryk Kapusteczka", Rarity := 5, Price := 1000000000000000.0, Income := 83000000000000.0, Weight := 0.001, World := 1}
 
-# Upgrade Kind: 0 pedestals (+Value slots), 1 portal_speed (interval x Value), 2 portal_luck (weights of rarity>=1 x Value), 3 bank_mult (income x Value)
+# Upgrade Kind: 0 pedestals (+Value slots), 1 portal_speed (interval x Value), 2 portal_luck (weights of rarity>=1 x Value), 3 bank_mult (income x Value), 4 auto_collect (piggy bank empties itself)
 bt_upgrade_def := struct<computes>:
     Id : int
     Name : string
@@ -82,12 +82,13 @@ BtUpgrades : []bt_upgrade_def = array:
     bt_upgrade_def{Id := 18, Name := "Lucky Portal 3", Cost := 6800000.0, Kind := 2, Value := 1.15, Requires := 17}
     bt_upgrade_def{Id := 19, Name := "Piggy Bank Boost 4", Cost := 12000000.0, Kind := 3, Value := 1.25, Requires := 18}
     bt_upgrade_def{Id := 20, Name := "Faster Portal 5", Cost := 21000000.0, Kind := 1, Value := 0.9, Requires := 19}
-    bt_upgrade_def{Id := 21, Name := "Extra Pedestals 9", Cost := 36000000.0, Kind := 0, Value := 3.0, Requires := 20}
+    bt_upgrade_def{Id := 21, Name := "Extra Pedestals 9", Cost := 36000000.0, Kind := 0, Value := 2.0, Requires := 20}
     bt_upgrade_def{Id := 22, Name := "Lucky Portal 4", Cost := 63000000.0, Kind := 2, Value := 1.15, Requires := 21}
     bt_upgrade_def{Id := 23, Name := "Piggy Bank Boost 5", Cost := 110000000.0, Kind := 3, Value := 1.25, Requires := 22}
     bt_upgrade_def{Id := 24, Name := "Faster Portal 6", Cost := 190000000.0, Kind := 1, Value := 0.9, Requires := 23}
     bt_upgrade_def{Id := 25, Name := "Lucky Portal 5", Cost := 340000000.0, Kind := 2, Value := 1.15, Requires := 24}
     bt_upgrade_def{Id := 26, Name := "Piggy Bank Boost 6", Cost := 600000000.0, Kind := 3, Value := 1.25, Requires := 25}
+    bt_upgrade_def{Id := 27, Name := "Auto Collector", Cost := 1500000000.0, Kind := 4, Value := 1.0, Requires := 26}
 
 BtRebirthBaseCost:float = 100000000000.0
 BtRebirthGrowth:float = 3.0
