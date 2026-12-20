@@ -251,6 +251,22 @@ SetCylinderMat(Mesh:BT.Graybox.SM_GB_Cylinder, Id:int):void =
         9 => set Mesh.M_Body = BT.Graybox.MI_GB_Fire{}
         _ => set Mesh.M_Body = BT.Graybox.MI_GB_White{}
 
+# Glow ring under a brainrot: colour by rarity (0..5), or by mutation (1 Frozen, 2 Rainbow, 3 Fire) for the outer ring.
+SetRarityRingMat(Mesh:BT.World.SM_BT_RarityRing, Rarity:int):void =
+    case (Rarity):
+        1 => set Mesh.M_GlowA = BT.World.MI_BT_Glow_Rare{}
+        2 => set Mesh.M_GlowA = BT.World.MI_BT_Glow_Epic{}
+        3 => set Mesh.M_GlowA = BT.World.MI_BT_Glow_Legendary{}
+        4 => set Mesh.M_GlowA = BT.World.MI_BT_Glow_Mythic{}
+        5 => set Mesh.M_GlowA = BT.World.MI_BT_Glow_Secret{}
+        _ => set Mesh.M_GlowA = BT.World.MI_BT_Glow_Common{}
+
+SetMutationRingMat(Mesh:BT.World.SM_BT_RarityRing, Mutation:int):void =
+    case (Mutation):
+        1 => set Mesh.M_GlowA = BT.World.MI_BT_Glow_Ice{}
+        2 => set Mesh.M_GlowA = BT.World.MI_BT_Glow_Secret{}
+        _ => set Mesh.M_GlowA = BT.World.MI_BT_Glow_Fire{}
+
 MakeXform(Pos:vector3, Rot:rotation, Size:vector3):transform =
     transform{Translation := Pos, Rotation := Rot, Scale := Size * 0.01}
 
@@ -423,6 +439,7 @@ tycoon_manager := class(creative_device):
             OnPlayerAdded(Player)
         Print("BT: plot {PlotIndex} ready, {Slots.Length} pedestals")
         spawn{IncomeLoop()}
+        spawn{FallRescueLoop()}
         PortalLoop()
 
     # ---------- owner ----------
@@ -497,6 +514,20 @@ tycoon_manager := class(creative_device):
                     return
             Sleep(0.25)
         Print("BT: WARNING - could not teleport the owner of plot {PlotIndex}")
+
+    # The islands float over the void: anyone who falls FallRescueDepth below the islands is put back on their own plot
+    # (by that plot's device) or, without a plot, on the hub (by the hub device).
+    FallRescueDepth : float = 600.0
+
+    FallRescueLoop()<suspends>:void =
+        loop:
+            Sleep(0.5)
+            Limit := Min(Origin.Z, HubCenter.Z) - FallRescueDepth
+            for (Player : GetPlayspace().GetPlayers(), Character := Player.GetFortCharacter[], Character.GetTransform().Translation.Z < Limit):
+                if (Owner := GetBtRegistry().Owners[PlotIndex], Owner = Player):
+                    if (Character.TeleportTo[ToWorld(vector3{X := -900.0, Y := -650.0, Z := FloorTop + 120.0}), PlotRot]) {}
+                else if (BuildHub?, not GetBtRegistry().HasPlot(Player)?):
+                    if (Character.TeleportTo[HubCenter + vector3{X := -900.0, Y := -400.0, Z := FloorTop + 120.0}, IdentityRotation()]) {}
 
     ResetSlots():void =
         EmptySlot : ?bt_owned = false
@@ -821,9 +852,9 @@ tycoon_manager := class(creative_device):
             Sway := IdleSway(Def.Rarity)
             Model.SetLocalTransform(FromTransform(MakeXform(vector3{}, MakeRotationFromYawPitchRollDegrees(BtModelYaw - Sway * 0.5, 0.0, 0.0), vector3{X := H, Y := H, Z := H})))
             StartIdle(Model, Def.Rarity, Sway, H / 100.0)
+            AddRing(Root, 92.0, 1.0, Def.Rarity, 0)
             if (Mutation > 0):
-                Disc := Min(S * 1.35, 150.0)
-                AddPart(Root, vector3{X := 0.0, Y := 0.0, Z := 1.0}, vector3{X := Disc, Y := Disc, Z := 4.0}, BtMatMutation + Mutation)
+                AddRing(Root, 108.0, 3.0, 0, Mutation)
             return Root
         EyeY := S * 0.22
         EyeZ := S * 0.66
@@ -858,6 +889,16 @@ tycoon_manager := class(creative_device):
         Mover.SetKeyframes(array{Delta}, pingpong_keyframed_movement_playback_mode{})
         Mover.Play()
 
+    # Glowing ring at a brainrot's feet (Scale in %, 100 = 158 cm wide). Mutation > 0 colours it by mutation instead of rarity.
+    AddRing(Root:entity, Scale:float, Z:float, Rarity:int, Mutation:int):void =
+        Ring := bt_part_entity{}
+        RingMesh := BT.World.SM_BT_RarityRing{Entity := Ring}
+        set RingMesh.Collidable = false
+        if (Mutation > 0) then SetMutationRingMat(RingMesh, Mutation) else SetRarityRingMat(RingMesh, Rarity)
+        Ring.AddComponents(array{RingMesh})
+        Root.AddEntities(array{Ring})
+        Ring.SetLocalTransform(FromTransform(MakeXform(vector3{X := 0.0, Y := 0.0, Z := Z}, IdentityRotation(), vector3{X := Scale, Y := Scale, Z := 100.0})))
+
     # Child box of a brainrot (local position, no collision so it never shoves players).
     AddPart(Parent:entity, LocalPos:vector3, Size:vector3, Mat:int):void =
         Part := bt_part_entity{}
@@ -874,6 +915,7 @@ tycoon_manager := class(creative_device):
         if (Plot := PlotRoot?):
             Part := bt_part_entity{}
             Mesh := BT.Graybox.SM_GB_Box{Entity := Part}
+            set Mesh.Visible = false
             Part.AddComponents(array{Mesh})
             Plot.AddEntities(array{Part})
             Part.SetGlobalTransform(FromTransform(MakeXform(ToWorld(Pos), PlotRot, Size)))
@@ -883,10 +925,22 @@ tycoon_manager := class(creative_device):
         if (Plot := PlotRoot?):
             Part := bt_part_entity{}
             Mesh := BT.Graybox.SM_GB_Cylinder{Entity := Part}
+            set Mesh.Visible = false
             Part.AddComponents(array{Mesh})
             Plot.AddEntities(array{Part})
             Part.SetGlobalTransform(FromTransform(MakeXform(ToWorld(Pos), PlotRot, Size)))
             SetCylinderMat(Mesh, Mat)
+
+    # Visual island for the current world (no collision; the hidden graybox boxes are the walkable shapes).
+    AddPlotArt():void =
+        if (Plot := PlotRoot?):
+            Part := bt_part_entity{}
+            World := CurrentWorld()
+            Mesh:mesh_component = if (World = 2) then BT.World.SM_BT_Plot_W2{Entity := Part} else if (World >= 3) then BT.World.SM_BT_Plot_W3{Entity := Part} else BT.World.SM_BT_Plot_W1{Entity := Part}
+            set Mesh.Collidable = false
+            Part.AddComponents(array{Mesh})
+            Plot.AddEntities(array{Part})
+            Part.SetGlobalTransform(FromTransform(transform{Translation := Origin, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
 
     BuildPlot():void =
         if (Sim := GetSimulationEntity[]):
@@ -935,6 +989,7 @@ tycoon_manager := class(creative_device):
         AddCylinder(vector3{X := UpgradePadX, Y := UpgradePadY, Z := FloorTop}, vector3{X := 260.0, Y := 260.0, Z := 6.0}, BtMatRarity + 1)
         # Piggy bank pad.
         AddCylinder(vector3{X := -1150.0, Y := 0.0, Z := FloorTop}, vector3{X := 240.0, Y := 240.0, Z := 8.0}, BtMatGold)
+        AddPlotArt()
 
     # ---------- mutations, merge, Brainrotdex ----------
 
@@ -1262,16 +1317,22 @@ tycoon_manager := class(creative_device):
             set PedestalGroup = option{Group}
             Unlocked := UnlockedSlots()
             for (Index -> Spot : SlotLayout):
-                Part := bt_part_entity{}
-                Mesh := BT.Graybox.SM_GB_Cylinder{Entity := Part}
-                Part.AddComponents(array{Mesh})
-                Group.AddEntities(array{Part})
+                At := ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := FloorTop})
+                # Art pedestal (marble + gold) or a locked "+" spot; no collision.
+                Art := bt_part_entity{}
+                ArtMesh:mesh_component = if (Index < Unlocked) then BT.World.SM_BT_Pedestal{Entity := Art} else BT.World.SM_BT_PedestalLocked{Entity := Art}
+                set ArtMesh.Collidable = false
+                Art.AddComponents(array{ArtMesh})
+                Group.AddEntities(array{Art})
+                Art.SetGlobalTransform(FromTransform(transform{Translation := At, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
+                # Hidden cylinder = the walkable pedestal shape.
                 if (Index < Unlocked):
-                    Part.SetGlobalTransform(FromTransform(MakeXform(ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := FloorTop}), PlotRot, vector3{X := 170.0, Y := 170.0, Z := PedestalTop - FloorTop})))
-                    SetCylinderMat(Mesh, BtMatWhite)
-                else:
-                    Part.SetGlobalTransform(FromTransform(MakeXform(ToWorld(vector3{X := Spot.X, Y := Spot.Y, Z := FloorTop}), PlotRot, vector3{X := 130.0, Y := 130.0, Z := 2.0})))
-                    SetCylinderMat(Mesh, BtMatWood)
+                    Part := bt_part_entity{}
+                    Mesh := BT.Graybox.SM_GB_Cylinder{Entity := Part}
+                    set Mesh.Visible = false
+                    Part.AddComponents(array{Mesh})
+                    Group.AddEntities(array{Part})
+                    Part.SetGlobalTransform(FromTransform(MakeXform(At, PlotRot, vector3{X := 170.0, Y := 170.0, Z := PedestalTop - FloorTop})))
 
     # ---------- shared hub (built by the plot with BuildHub = true) ----------
 
@@ -1279,14 +1340,23 @@ tycoon_manager := class(creative_device):
         Part := bt_part_entity{}
         if (IsRound?):
             Mesh := BT.Graybox.SM_GB_Cylinder{Entity := Part}
+            set Mesh.Visible = false
             Part.AddComponents(array{Mesh})
             SetCylinderMat(Mesh, Mat)
         else:
             Mesh := BT.Graybox.SM_GB_Box{Entity := Part}
+            set Mesh.Visible = false
             Part.AddComponents(array{Mesh})
             SetBoxMat(Mesh, Mat)
         Root.AddEntities(array{Part})
         Part.SetGlobalTransform(FromTransform(MakeXform(HubCenter + Pos, IdentityRotation(), Size)))
+
+    # Hub visuals: island + fountain + kiosk + altar (one mesh), the cloud sea and the Patryk statue. No collision.
+    AddHubArt(Root:entity, Mesh:mesh_component, Part:entity, Pos:vector3, Yaw:float, Size:float):void =
+        set Mesh.Collidable = false
+        Part.AddComponents(array{Mesh})
+        Root.AddEntities(array{Part})
+        Part.SetGlobalTransform(FromTransform(MakeXform(HubCenter + Pos, MakeRotationFromYawPitchRollDegrees(Yaw, 0.0, 0.0), vector3{X := Size, Y := Size, Z := Size})))
 
     BuildHubArea():void =
         if (Sim := GetSimulationEntity[]):
@@ -1316,4 +1386,22 @@ tycoon_manager := class(creative_device):
             AddHubPart(Root, Altar, vector3{X := 420.0, Y := 420.0, Z := FloorTop + 30.0}, BtMatDark, true)
             AddHubPart(Root, Altar + vector3{X := 0.0, Y := 0.0, Z := FloorTop + 30.0}, vector3{X := 260.0, Y := 260.0, Z := 300.0}, BtMatWhite, true)
             AddHubPart(Root, Altar + vector3{X := 0.0, Y := 0.0, Z := FloorTop + 330.0}, vector3{X := 200.0, Y := 200.0, Z := 200.0}, BtMatRarity + 4, false)
+            HubPart := bt_part_entity{}
+            AddHubArt(Root, BT.World.SM_BT_Hub{Entity := HubPart}, HubPart, vector3{}, 0.0, 100.0)
+            SkyPart := bt_part_entity{}
+            AddHubArt(Root, BT.World.SM_BT_Clouds{Entity := SkyPart}, SkyPart, vector3{}, 0.0, 100.0)
+            StatuePart := bt_part_entity{}
+            AddHubArt(Root, BT.Characters.SM_BR_SEC01{Entity := StatuePart}, StatuePart, vector3{X := 0.0, Y := -2050.0, Z := 130.0}, 0.0, 340.0)
+            # Hidden colliders for the art: statue plinth, planters, outer lamps, tree trunks.
+            AddHubPart(Root, vector3{X := 0.0, Y := -2050.0, Z := 0.0}, vector3{X := 300.0, Y := 300.0, Z := 130.0}, BtMatWhite, true)
+            for (K := 0..11):
+                A := (15.0 + 30.0 * K) * PiFloat / 180.0
+                AddHubPart(Root, vector3{X := Cos(A) * 2560.0, Y := Sin(A) * 2560.0, Z := 0.0}, vector3{X := 220.0, Y := 220.0, Z := 100.0}, BtMatWhite, true)
+            for (K := 0..5):
+                A := (30.0 + 60.0 * K) * PiFloat / 180.0
+                AddHubPart(Root, vector3{X := Cos(A) * 2850.0, Y := Sin(A) * 2850.0, Z := 0.0}, vector3{X := 40.0, Y := 40.0, Z := 350.0}, BtMatDark, true)
+            for (Deg : array{210.0, 330.0}):
+                A := Deg * PiFloat / 180.0
+                AddHubPart(Root, vector3{X := Cos(A) * 2150.0, Y := Sin(A) * 2150.0, Z := 0.0}, vector3{X := 60.0, Y := 60.0, Z := 400.0}, BtMatWood, true)
+                AddHubPart(Root, vector3{X := Cos(A) * 2150.0 + Cos(A + 1.2) * 380.0, Y := Sin(A) * 2150.0 + Sin(A + 1.2) * 380.0, Z := 0.0}, vector3{X := 60.0, Y := 60.0, Z := 350.0}, BtMatWood, true)
             Print("BT: hub built")

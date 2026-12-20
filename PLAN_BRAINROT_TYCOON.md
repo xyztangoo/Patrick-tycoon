@@ -207,6 +207,8 @@ Patryk Kapusteczka `<OPIS>` = `a giant brown European hare sitting upright like 
 - Hub: plac z fontanną-kapustą, sklep, ranking, Dex, maskotka.
 - Niebo jasne, słoneczne; mgła lekka.
 - **Zrobione gdy:** zrzut z gry wygląda jak z czołówki Discover.
+- **STATUS: ZROBIONE (2026-12-20).** `tools/blender_world/` (`world_kit.py` + `world_plot.py` + `world_hub.py`), osobna paleta świata `T_BT_WorldPalette` (8×8, append-only). Assety w `/BT/World`: `SM_BT_Plot_W1/W2/W3` (wyspa: trawa / plaża / śnieg, płot, brama, mostek, taśma, portal, pady, dekoracje), `SM_BT_Hub` (plac, fontanna-kapusta, kiosk Dex, ołtarz Rebirth, cokół posągu), `SM_BT_Clouds`, `SM_BT_Pedestal`, `SM_BT_PedestalLocked`, `SM_BT_RarityRing`. Materiały: `M_BT_World`, `M_BT_Belt` (przewijany pas), `M_BT_Portal` (wir), `M_BT_Water`, `M_BT_Glow` + `MI_BT_Glow_*` (rzadkości, mutacje, lampy).
+- **Zasada:** szare klocki zostają jako NIEWIDOCZNA kolizja (`Visible = false`), modele sztuki mają `Collidable = false`. Szara siatka podłogi usunięta z poziomu → `FallRescueLoop` teleportuje spadających. Experience Settings: pora dnia 11:00, mgła FOG2, światło INTENSITY6.
 
 > **Prompt (Etap 11):** `World art pass: Blender scripts (tools\blender_*.py) for plot island, conveyor (UV-scrolling material), portal ring, pedestals (rarity emissive rim), hub plaza with cabbage fountain; materials in UEFN (master + instances), Niagara-free fallbacks if needed; sky/lighting setup. Before/after screenshots from fixed cameras. Commit.`
 
