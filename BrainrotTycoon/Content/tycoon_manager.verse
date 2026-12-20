@@ -385,6 +385,9 @@ tycoon_manager := class(creative_device):
     var Rebirths : int = 0
     var BuiltWorld : int = 1
     var RebirthPage : ?canvas = false
+    var RebirthPageReady : logic = false
+    # Bumped whenever the plot is rebuilt; conveyor runs from an older plot stop.
+    var PlotEpoch : int = 0
 
     OnBegin<override>()<suspends>:void =
         set Origin = GetTransform().Translation
@@ -446,7 +449,14 @@ tycoon_manager := class(creative_device):
             SaveFor(Owner)
             GetBtRegistry().Release(PlotIndex)
             set MaybeOwner = false
+            if (H := Hud?):
+                H.HideOffer()
             set Hud = false
+            # The waiting offer was rolled for the old owner; the next owner starts clean.
+            set CurrentOffer = false
+            set Cash = 0.0
+            set Bank = 0.0
+            set RunEarned = 0.0
             UpdateSign()
             BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
             BuyButton.Disable()
@@ -653,6 +663,7 @@ tycoon_manager := class(creative_device):
         if (not Quiet?):
             FlashOwner("+${FormatNum(Amount)}", BtGold)
         UpdateHud()
+        RefreshRebirthPage()
 
     FirstFreeSlot()<transacts>:?int =
         for (Index -> Slot : Slots, Index < UnlockedSlots(), not Slot?):
@@ -730,9 +741,14 @@ tycoon_manager := class(creative_device):
                 Sleep(1.0)
 
     RunConveyor(Def:bt_brainrot_def)<suspends>:void =
+        Epoch := PlotEpoch
         Mutation := RollMutation()
         Visual := SpawnBrainrotVisual(Def, ConveyorPos(ConveyorStartY), 0, Mutation)
         MoveBetween(Visual, ConveyorPos(ConveyorStartY), BoothPos(), TravelSeconds)
+        # The plot was rebuilt (new world) while travelling: this brainrot belongs to the old plot.
+        if (Epoch <> PlotEpoch):
+            Visual.RemoveFromParent()
+            return
         Offer := bt_offer{Def := Def, Visual := Visual, Mutation := Mutation}
         set CurrentOffer = option{Offer}
         if (MaybeOwner?):
@@ -747,6 +763,9 @@ tycoon_manager := class(creative_device):
         if (Offer.Sold?):
             if (H := Hud?):
                 H.HideOffer()
+            return
+        if (Epoch <> PlotEpoch):
+            Visual.RemoveFromParent()
             return
         if (Current := CurrentOffer?, Current = Offer):
             set CurrentOffer = false
@@ -1033,6 +1052,7 @@ tycoon_manager := class(creative_device):
             BuyButton.Disable()
             if (H := Hud?):
                 H.HideOffer()
+            set PlotEpoch += 1
             BuildPlot()
             set PedestalGroup = false
             RebuildPedestals()
@@ -1046,9 +1066,19 @@ tycoon_manager := class(creative_device):
         if (IsOwner[Agent], Player := player[Agent], PlayerUI := GetPlayerUI[Player]):
             if (Old := RebirthPage?):
                 PlayerUI.RemoveWidget(Old)
-            Page := BuildRebirthPage()
-            PlayerUI.AddWidget(Page, player_ui_slot{InputMode := ui_input_mode.All})
-            set RebirthPage = option{Page}
+            ShowRebirthPage(PlayerUI)
+
+    ShowRebirthPage(PlayerUI:player_ui):void =
+        Page := BuildRebirthPage()
+        PlayerUI.AddWidget(Page, player_ui_slot{InputMode := ui_input_mode.All})
+        set RebirthPage = option{Page}
+        set RebirthPageReady = if (RunEarned >= RebirthCost()) then true else false
+
+    # An open rebirth page re-checks the requirement after money is collected.
+    RefreshRebirthPage():void =
+        if (Old := RebirthPage?, not RebirthPageReady?, RunEarned >= RebirthCost(), Owner := MaybeOwner?, PlayerUI := GetPlayerUI[Owner]):
+            PlayerUI.RemoveWidget(Old)
+            ShowRebirthPage(PlayerUI)
 
     CloseRebirth(Message:widget_message):void =
         if (Page := RebirthPage?, PlayerUI := GetPlayerUI[Message.Player]):
@@ -1107,7 +1137,9 @@ tycoon_manager := class(creative_device):
         RebuildPedestals()
         RefreshUpgradeButton()
         UpdateHud()
-        SaveNow()
+        # Save even if IsActive is flaky right now: a rebirth must never be lost.
+        if (Owner := MaybeOwner?):
+            SaveFor(Owner)
         Print("BT: plot {PlotIndex} rebirth -> {Rebirths}, world {CurrentWorld()}")
         if (CurrentWorld() > OldWorld):
             FlashOwner("NEW WORLD: {WorldName(CurrentWorld())}!", BtUpgradeBlue)

@@ -106,4 +106,4 @@ Wyniki (mediana, 15 seedow): Epic 4.7 min, Legendary 15.6 min, rebirth 1 47.3 mi
 - Swiat = najwyzsze w, dla ktorego rebirthy >= `worldRebirths[w-1]` (rebirth.json: [0, 5, 20]). Pula portalu = wszystkie brainroty z `world` <= swiat (kumulatywnie). Verse: `BtWorldRebirths`.
 - Swiat 2 (plaza, id 25-32) i swiat 3 (snieg, id 33-40): po 2 Rare, 2 Epic, 2 Legendary, 2 Mythic; bez nowych Secret. Cena i dochod = x3 (swiat 2) i x9 (swiat 3) wzgledem wybranych postaci swiata 1 tej samej rzadkosci, wagi takie same. Generator: `node tools/add_worlds.js [m2=3] [m3=9]`.
 - Sim (mediana 15 seedow, 48 h): swiat 2 po ok. 3.9 h (rebirth 5), swiat 3 po ok. 10.8 h (rebirth 20) - w celu 3-5 h / 8-15 h.
-- Reszta celow bez zmian (Epic 4.7 min, Legendary 15.6 min, rebirth 1 47 min, Mythic 2.6 h). Secret ~60 h gry (wiecej ofert w puli).
+- Reszta celow bez zmian (Epic 4.7 min, Legendary 15.6 min, rebirth 1 47 min, Mythic 2.6 h). Secret: w symulacji 48 h pojawil sie w 9/15 seedow (mediana 26,5 h) (wiecej ofert w puli).
