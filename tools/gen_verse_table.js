@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
 const load = f => JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8'));
-const brainrots = load('brainrots.json'), upgrades = load('upgrades.json'), rebirth = load('rebirth.json');
+const brainrots = load('brainrots.json'), upgrades = load('upgrades.json'), rebirth = load('rebirth.json'), mutations = load('mutations.json');
 
 const f = v => { // Verse float literal: always a decimal point, never exponent form
   if (!Number.isFinite(v)) throw new Error('bad float ' + v);
@@ -44,6 +44,10 @@ for (const u of upgrades) {
   if (!(u.type in KIND)) throw new Error('unknown upgrade type ' + u.type);
   L.push(`    bt_upgrade_def{Id := ${u.id}, Name := ${str(u.name)}, Cost := ${f(u.cost)}, Kind := ${KIND[u.type]}, Value := ${f(u.value)}, Requires := ${u.requires}}`);
 }
+L.push('', '# Mutations (rolled on portal spawn). Id 0 = none.', 'bt_mutation_def := struct<computes>:', '    Id : int', '    Name : string', '    Mult : float', '    Chance : float', '');
+L.push('BtMutations : []bt_mutation_def = array:');
+for (const m of mutations.mutations) L.push(`    bt_mutation_def{Id := ${m.id}, Name := ${str(m.name)}, Mult := ${f(m.mult)}, Chance := ${f(m.chance)}}`);
+L.push('', 'BtTierMults : []float = array{' + mutations.tierMults.map(f).join(', ') + '}', `BtDexBonusPerEntry:float = ${f(mutations.dexBonusPerEntry)}`);
 L.push('', `BtRebirthBaseCost:float = ${f(rebirth.baseCost)}`, `BtRebirthGrowth:float = ${f(rebirth.growth)}`, `BtRebirthMult:float = ${f(rebirth.multiplier)}`, '');
 const out = path.join(root, 'BrainrotTycoon', 'Content', 'brainrot_data.verse');
 fs.writeFileSync(out, L.join('\n'));

@@ -1,0 +1,9 @@
+{
+  "mutations": [
+    { "id": 1, "name": "Frozen", "mult": 2, "chance": 0.03 },
+    { "id": 2, "name": "Rainbow", "mult": 3, "chance": 0.01 },
+    { "id": 3, "name": "Fire", "mult": 4, "chance": 0.003 }
+  ],
+  "dexBonusPerEntry": 0.01,
+  "tierMults": [1, 5, 25]
+}

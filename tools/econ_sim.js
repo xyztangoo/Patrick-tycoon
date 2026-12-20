@@ -5,9 +5,10 @@ const fs = require('fs');
 const path = require('path');
 const DATA = path.join(__dirname, '..', 'data');
 const load = f => JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8'));
-const BR = load('brainrots.json'), UP = load('upgrades.json'), RB = load('rebirth.json');
+const BR = load('brainrots.json'), UP = load('upgrades.json'), RB = load('rebirth.json'), MU = load('mutations.json');
 const RARITY = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Secret'];
-const TIER_MULT = [1, 5, 25];
+const TIER_MULT = MU.tierMults;
+const mutMult = m => m ? MU.mutations.find(x => x.id === m).mult : 1;
 const CFG = {
   startCash: 60, baseInterval: 4.0, minInterval: 1.5, offerWindow: 3.5, sellRatio: 0.5,
   collectEvery: 20, basePedestals: 10, maxPedestals: 36, tick: 0.25, upgradeSaveSeconds: 30, maxSwapPayback: 120,
@@ -26,7 +27,8 @@ function simulate(seed, hours) {
   const end = hours * 3600;
   let t = 0, cash = CFG.startCash, bank = 0, earned = 0, rebirths = 0, nextUp = 0;
   let upgrades = []; // owned upgrade ids this run
-  let ped = []; // {def, tier}
+  let ped = []; // {def, tier, mut, paid}
+  const dex = new Set(); // survives rebirth
   let nextOffer = 0, nextCollect = CFG.collectEvery;
   let bestRarity = -1, bestEver = -1;
   const ms = {}; // milestones in minutes
@@ -48,9 +50,9 @@ function simulate(seed, hours) {
   };
   let E = eff();
   const rebMult = () => Math.pow(RB.multiplier, rebirths);
-  const pedIncome = p => p.def.income * TIER_MULT[p.tier];
-  const income = () => ped.reduce((s, p) => s + pedIncome(p), 0) * E.bm * rebMult();
-  const pedPrice = p => p.def.price * Math.pow(3, p.tier);
+  const pedIncome = p => p.def.income * TIER_MULT[p.tier] * mutMult(p.mut);
+  const income = () => ped.reduce((s, p) => s + pedIncome(p), 0) * E.bm * rebMult() * (1 + MU.dexBonusPerEntry * dex.size);
+  const pedPrice = p => p.paid;
   let inc = 0;
 
   const mark = (k) => { if (ms[k] === undefined) ms[k] = t / 60; };
@@ -64,7 +66,7 @@ function simulate(seed, hours) {
         for (const [, g] of groups) if (g.length >= 3) {
           const rem = new Set(g.slice(0, 3));
           ped = ped.filter(p => !rem.has(p));
-          ped.push({ def: g[0].def, tier: tier + 1 });
+          ped.push({ def: g[0].def, tier: tier + 1, mut: [...rem].reduce((b, p) => mutMult(p.mut) > mutMult(b) ? p.mut : b, 0), paid: [...rem].reduce((a, p) => a + p.paid, 0) });
           mark('merge' + (tier + 1) + 'Min');
           again = true; break;
         }
@@ -74,23 +76,26 @@ function simulate(seed, hours) {
   const rollOffer = () => {
     let tot = 0; const w = BR.map(b => { const x = b.weight * (b.rarity >= 1 ? E.luck : 1); tot += x; return x; });
     let r = rand() * tot;
-    for (let i = 0; i < BR.length; i++) { r -= w[i]; if (r <= 0) return BR[i]; }
-    return BR[BR.length - 1];
+    let def = BR[BR.length - 1];
+    for (let i = 0; i < BR.length; i++) { r -= w[i]; if (r <= 0) { def = BR[i]; break; } }
+    let m = rand(), mut = 0;
+    for (const x of MU.mutations) { if (m < x.chance) { mut = x.id; break; } m -= x.chance; }
+    return { def, mut };
   };
-  const tryBuy = def => {
-    const gain = def.income;
-    if (ped.length < E.slots) { if (cash < def.price) return; }
+  const tryBuy = offer => {
+    const def = offer.def, mm = mutMult(offer.mut), price = def.price * mm, gain = def.income * mm;
+    if (ped.length < E.slots) { if (cash < price) return; }
     else {
       let wi = 0; for (let i = 1; i < ped.length; i++) if (pedIncome(ped[i]) < pedIncome(ped[wi])) wi = i;
       const worst = ped[wi];
       if (pedIncome(worst) >= gain) return;
-      if (cash + CFG.sellRatio * pedPrice(worst) < def.price) return;
+      if (cash + CFG.sellRatio * pedPrice(worst) < price) return;
       // sensible player: skip swaps that pay back slower than 2 minutes
-      if ((def.price - CFG.sellRatio * pedPrice(worst)) / (gain - pedIncome(worst)) > CFG.maxSwapPayback) return;
+      if ((price - CFG.sellRatio * pedPrice(worst)) / (gain - pedIncome(worst)) > CFG.maxSwapPayback) return;
       cash += CFG.sellRatio * pedPrice(worst);
       ped.splice(wi, 1);
     }
-    cash -= def.price; ped.push({ def, tier: 0 });
+    cash -= price; ped.push({ def, tier: 0, mut: offer.mut, paid: price }); dex.add(def.id);
     bestRarity = Math.max(bestRarity, def.rarity);
     if (def.rarity > bestEver) { bestEver = def.rarity; }
     mark('r' + def.rarity);

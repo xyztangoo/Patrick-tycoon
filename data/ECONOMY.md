@@ -89,3 +89,14 @@ node tools/gen_verse_table.js
 ```
 
 Po zmianie JSON-ów uruchom oba. Plik .verse nie jest edytowany ręcznie.
+
+## Etap 8: merge, mutacje, Brainrotdex
+
+Dane: `data/mutations.json` (brainrots.json i upgrades.json bez zmian).
+
+- Merge: 3 takie same id i tier -> 1 o tier+1 (max 2), mnoznik dochodu x1 / x5 / x25. Mutacja wyniku = ta o najwyzszym mnozniku z trzech.
+- Mutacje przy spawnie z portalu: Frozen x2 (3%), Rainbow x3 (1%), Fire x4 (0.3%). Cena oferty = baza x mnoznik mutacji; dochod = baza x tier x mutacja.
+- Brainrotdex: +1% calkowitego dochodu za kazde unikalne id kiedykolwiek kupione (max 24 = +24%), przezywa rebirth.
+- Sim: gracz kupuje oferte wg tych samych regul co wczesniej (cena x mnoznik), sprzedaz = 50% faktycznie zaplaconej sumy.
+
+Wyniki (mediana, 15 seedow): Epic 4.7 min, Legendary 15.6 min, rebirth 1 47.3 min, Mythic 2.57 h, rebirth 2 97 min. Secret nadal ~43 h gry (ok. 6 tyg. przy 1 h/dzien). Dex przyspiesza ekonomie o ok. 10-15%, wiec szanse mutacji sa celowo niskie (start 4/1.5/0.5% dawal rebirth 1 w 46.3 min, tuz przy dolnej granicy).

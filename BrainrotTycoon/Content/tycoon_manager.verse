@@ -82,12 +82,13 @@ bt_hud := class:
     UpgradeText : text_block
     var FlashVersion : int = 0
 
-    ShowOffer(Def:bt_brainrot_def):void =
+    ShowOffer(Def:bt_brainrot_def, Mutation:int):void =
         Rarity := GetRarity(Def.Rarity)
-        OfferTitle.SetText(BtMsg("ON THE CONVEYOR  -  PRESS [E] AT THE BOOTH"))
-        OfferName.SetText(BtMsg(Def.Name))
+        OfferTitle.SetText(BtMsg(if (Mutation > 0) then "MUTATED!  {MutationName(Mutation)}x{FormatNum(MutationMult(Mutation))}  -  PRESS [E] AT THE BOOTH" else "ON THE CONVEYOR  -  PRESS [E] AT THE BOOTH"))
+        OfferTitle.SetTextColor(if (Mutation > 0) then MutationColor(Mutation) else BtWhite)
+        OfferName.SetText(BtMsg(DisplayName(Def, 0, Mutation)))
         OfferName.SetTextColor(Rarity.Tint)
-        OfferInfo.SetText(BtMsg(Rarity.Name + "   |   ${FormatNum(Def.Price)}   |   +${FormatNum(Def.Income)}/s"))
+        OfferInfo.SetText(BtMsg(Rarity.Name + "   |   ${FormatNum(OfferPrice(Def, Mutation))}   |   +${FormatNum(OwnedIncome(Def, 0, Mutation))}/s"))
         OfferTitle.SetVisibility(widget_visibility.Visible)
         OfferName.SetVisibility(widget_visibility.Visible)
         OfferInfo.SetVisibility(widget_visibility.Visible)
@@ -172,6 +173,28 @@ BtMatPortal:int = 3
 BtMatGold:int = 4
 BtMatWood:int = 5
 BtMatRarity:int = 10   # + rarity index
+BtMatDiamond:int = 6
+BtMatMutation:int = 6  # + mutation id (7 Frozen, 8 Rainbow, 9 Fire)
+
+# ---------- tiers + mutations ----------
+TierMult(Tier:int)<computes>:float = if (M := BtTierMults[Tier]) then M else 1.0
+TierName(Tier:int)<computes>:string = if (Tier = 1) then "GOLD " else if (Tier = 2) then "DIAMOND " else ""
+MutationMult(Id:int)<computes>:float =
+    for (M : BtMutations, M.Id = Id):
+        return M.Mult
+    1.0
+MutationName(Id:int)<computes>:string =
+    for (M : BtMutations, M.Id = Id):
+        return M.Name + " "
+    ""
+MutationColor(Id:int)<computes>:color =
+    if (Id = 1) then color{R := 0.45, G := 0.85, B := 1.0}
+    else if (Id = 2) then color{R := 1.0, G := 0.35, B := 0.9}
+    else if (Id = 3) then color{R := 1.0, G := 0.45, B := 0.1}
+    else BtWhite
+OfferPrice(Def:bt_brainrot_def, Mutation:int)<computes>:float = Def.Price * MutationMult(Mutation)
+OwnedIncome(Def:bt_brainrot_def, Tier:int, Mutation:int)<computes>:float = Def.Income * TierMult(Tier) * MutationMult(Mutation)
+DisplayName(Def:bt_brainrot_def, Tier:int, Mutation:int)<computes>:string = TierName(Tier) + MutationName(Mutation) + Def.Name
 
 SetBoxMat(Mesh:BT.Graybox.SM_GB_Box, Id:int):void =
     case (Id):
@@ -181,6 +204,10 @@ SetBoxMat(Mesh:BT.Graybox.SM_GB_Box, Id:int):void =
         3 => set Mesh.M_Body = BT.Graybox.MI_GB_Portal{}
         4 => set Mesh.M_Body = BT.Graybox.MI_GB_Gold{}
         5 => set Mesh.M_Body = BT.Graybox.MI_GB_Wood{}
+        6 => set Mesh.M_Body = BT.Graybox.MI_GB_Diamond{}
+        7 => set Mesh.M_Body = BT.Graybox.MI_GB_Frozen{}
+        8 => set Mesh.M_Body = BT.Graybox.MI_GB_Rainbow{}
+        9 => set Mesh.M_Body = BT.Graybox.MI_GB_Fire{}
         10 => set Mesh.M_Body = BT.Graybox.MI_GB_Common{}
         11 => set Mesh.M_Body = BT.Graybox.MI_GB_Rare{}
         12 => set Mesh.M_Body = BT.Graybox.MI_GB_Epic{}
@@ -196,6 +223,10 @@ SetCylinderMat(Mesh:BT.Graybox.SM_GB_Cylinder, Id:int):void =
         3 => set Mesh.M_Body = BT.Graybox.MI_GB_Portal{}
         4 => set Mesh.M_Body = BT.Graybox.MI_GB_Gold{}
         5 => set Mesh.M_Body = BT.Graybox.MI_GB_Wood{}
+        6 => set Mesh.M_Body = BT.Graybox.MI_GB_Diamond{}
+        7 => set Mesh.M_Body = BT.Graybox.MI_GB_Frozen{}
+        8 => set Mesh.M_Body = BT.Graybox.MI_GB_Rainbow{}
+        9 => set Mesh.M_Body = BT.Graybox.MI_GB_Fire{}
         _ => set Mesh.M_Body = BT.Graybox.MI_GB_White{}
 
 MakeXform(Pos:vector3, Rot:rotation, Size:vector3):transform =
@@ -205,6 +236,7 @@ MakeXform(Pos:vector3, Rot:rotation, Size:vector3):transform =
 bt_offer := class<unique>:
     Def : bt_brainrot_def
     Visual : entity
+    Mutation : int = 0
     var Sold : logic = false
     SoldEvent : event() = event(){}
 
@@ -222,6 +254,8 @@ tycoon_manager := class(creative_device):
     @editable CollectTrigger : trigger_device = trigger_device{}
     # Buys the next base upgrade (one button, it always offers the next one in the chain).
     @editable UpgradeButton : button_device = button_device{}
+    # Shared hub kiosk that opens the Brainrotdex page (every plot listens; only the presser's own plot answers).
+    @editable DexButton : button_device = button_device{}
     # Sign above the plot gate (shows the owner's name).
     @editable OwnerSign : billboard_device = billboard_device{}
     # Unique per plot (0..5). Exactly one plot builds the shared hub.
@@ -244,6 +278,10 @@ tycoon_manager := class(creative_device):
     @editable DevStarterBrainrots : int = 0
     # Testing aid: a brand-new save starts with this many base upgrades already bought (keep 0 for real play).
     @editable DevStartUpgrades : int = 0
+    # Testing aid: a brand-new save gets 3 identical brainrots (one Rainbow) and merges them (keep false).
+    @editable DevTestMerge : logic = false
+    # Testing aid: every portal brainrot gets this mutation id (0 = normal random roll; keep 0).
+    @editable DevForceMutation : int = 0
 
     # Layout (cm, relative to this device; the plot floor top is at +20).
     FloorTop : float = 20.0
@@ -311,6 +349,11 @@ tycoon_manager := class(creative_device):
     # Ids of the base upgrades the owner has bought (persisted in bt_save.Upgrades).
     var Bought : []int = array{}
     var PedestalGroup : ?entity = false
+    # Brainrot ids the owner ever bought (Brainrotdex, persisted in bt_save.DexBits, survives rebirth).
+    var Dex : []int = array{}
+    var DexPage : ?canvas = false
+    # Brainrots still flying to their pedestal; merging waits until all have landed.
+    var InFlight : int = 0
 
     OnBegin<override>()<suspends>:void =
         set Origin = GetTransform().Translation
@@ -321,11 +364,13 @@ tycoon_manager := class(creative_device):
         RebuildPedestals()
         if (BuildHub?):
             BuildHubArea()
+            DexButton.SetInteractionText(BtMsg("Open Brainrotdex"))
         UpdateSign()
         BuyButton.InteractedWithEvent.Subscribe(OnBuyPressed)
         BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
         BuyButton.Disable()
         UpgradeButton.InteractedWithEvent.Subscribe(OnUpgradePressed)
+        DexButton.InteractedWithEvent.Subscribe(OnDexPressed)
         RefreshUpgradeButton()
         CollectTrigger.SetMaxTriggerCount(0)
         CollectTrigger.SetResetDelay(0.0)
@@ -356,10 +401,10 @@ tycoon_manager := class(creative_device):
             UpdateHud()
             # An offer may already be waiting at the booth.
             if (Offer := CurrentOffer?, not Offer.Sold?):
-                BuyButton.SetInteractionText(BtMsg("Buy {Offer.Def.Name} - ${FormatNum(Offer.Def.Price)}"))
+                BuyButton.SetInteractionText(BtMsg("Buy {DisplayName(Offer.Def, 0, Offer.Mutation)} - ${FormatNum(OfferPrice(Offer.Def, Offer.Mutation))}"))
                 BuyButton.Enable()
                 if (H := Hud?):
-                    H.ShowOffer(Offer.Def)
+                    H.ShowOffer(Offer.Def, Offer.Mutation)
             Print("BT: plot {PlotIndex} owner assigned")
 
     OnPlayerRemoved(Player:player):void =
@@ -376,6 +421,9 @@ tycoon_manager := class(creative_device):
                 Owned.Visual.RemoveFromParent()
             ResetSlots()
             set Bought = array{}
+            set Dex = array{}
+            set DexPage = false
+            set InFlight = 0
             RebuildPedestals()
             RefreshUpgradeButton()
             # A player still waiting for a plot (more players than plots) takes this one.
@@ -422,6 +470,7 @@ tycoon_manager := class(creative_device):
             CurBank := Bank
             CurRun := RunEarned
             CurLife := LifetimeEarned
+            CurDex := Dex
             # Keep upgrade ids this version does not know (never lose a purchase).
             var CurBought : []int = Bought
             for (Id : Old.Upgrades, not FindUpgrade(Id)?):
@@ -442,7 +491,7 @@ tycoon_manager := class(creative_device):
                 Owned := CurOwned
                 Upgrades := CurBought
                 Rebirths := Old.Rebirths
-                DexBits := Old.DexBits
+                DexBits := CurDex
                 LastSeen := Now
                 DailyStreak := Old.DailyStreak
                 LastDaily := Old.LastDaily
@@ -457,6 +506,7 @@ tycoon_manager := class(creative_device):
         set RunEarned = 0.0
         set LifetimeEarned = 0.0
         set Bought = array{}
+        set Dex = array{}
         if (ResetSaveOnJoin?):
             if (set BtSaves[Player] = bt_save{}) {}
             Print("BT: save wiped (ResetSaveOnJoin)")
@@ -467,11 +517,14 @@ tycoon_manager := class(creative_device):
             set LifetimeEarned = Save.LifetimeEarned
             set Bought = for (Id : Save.Upgrades, FindUpgrade(Id)?):
                 Id
+            set Dex = Save.DexBits
             var Restored : int = 0
             for (Index -> Code : Save.Owned, Code > 0, Index < Slots.Length):
                 if (Def := FindDef(DecodeId(Code))?):
-                    Visual := SpawnBrainrotVisual(Def, SlotPosition(Index))
-                    Owned := bt_owned{Def := Def, Visual := Visual, Tier := DecodeTier(Code), Mutation := DecodeMutation(Code)}
+                    Tier := DecodeTier(Code)
+                    Mutation := DecodeMutation(Code)
+                    Visual := SpawnBrainrotVisual(Def, SlotPosition(Index), Tier, Mutation)
+                    Owned := bt_owned{Def := Def, Visual := Visual, Tier := Tier, Mutation := Mutation}
                     if (set Slots[Index] = option{Owned}):
                         set Restored += 1
             Away := GetSecondsSinceEpoch() - Save.LastSeen
@@ -486,13 +539,21 @@ tycoon_manager := class(creative_device):
             Print("BT: new player - fresh save")
             for (Step := 1..DevStartUpgrades, Next := NextUpgrade()?):
                 set Bought += array{Next.Id}
+            if (DevTestMerge?, TestDef := BtBrainrots[0]):
+                for (Index := 0..2):
+                    TestMutation := if (Index = 1) then 2 else 0
+                    TestVisual := SpawnBrainrotVisual(TestDef, SlotPosition(Index), 0, TestMutation)
+                    if (set Slots[Index] = option{bt_owned{Def := TestDef, Visual := TestVisual, Mutation := TestMutation}}) {}
+                AddToDex(TestDef)
+                spawn{DevMergeLater()}
             for (Index -> Slot : Slots, Index < DevStarterBrainrots):
                 Def := RollBrainrot()
-                Visual := SpawnBrainrotVisual(Def, SlotPosition(Index))
+                Visual := SpawnBrainrotVisual(Def, SlotPosition(Index), 0, 0)
                 if (set Slots[Index] = option{bt_owned{Def := Def, Visual := Visual}}) {}
+                AddToDex(Def)
         RebuildPedestals()
         RefreshUpgradeButton()
-        Print("BT: plot {PlotIndex} - {Bought.Length} upgrades, {UnlockedSlots()} pedestals unlocked")
+        Print("BT: plot {PlotIndex} - {Bought.Length} upgrades, {UnlockedSlots()} pedestals unlocked, dex {DexCount()}, income {FormatNum(TotalIncome())}/s")
         SaveNow()
 
     IsOwner(Agent:agent)<transacts><decides>:void =
@@ -505,8 +566,8 @@ tycoon_manager := class(creative_device):
     TotalIncome():float =
         var Sum : float = 0.0
         for (Slot : Slots, Owned := Slot?):
-            set Sum += Owned.Def.Income
-        Sum * IncomeMultiplier * UpgradeProduct(3)
+            set Sum += OwnedIncome(Owned.Def, Owned.Tier, Owned.Mutation)
+        Sum * IncomeMultiplier * UpgradeProduct(3) * DexMultiplier()
 
     IncomeLoop()<suspends>:void =
         var Ticks : int = 0
@@ -560,21 +621,37 @@ tycoon_manager := class(creative_device):
         if (not IsOwner[Agent]):
             return
         if (Offer := CurrentOffer?, not Offer.Sold?):
-            if (Cash < Offer.Def.Price):
+            Price := OfferPrice(Offer.Def, Offer.Mutation)
+            if (Cash < Price):
                 FlashOwner("NOT ENOUGH CASH", BtRed)
                 return
             if (SlotIndex := FirstFreeSlot()?):
-                set Cash -= Offer.Def.Price
+                set Cash -= Price
                 set Offer.Sold = true
                 set CurrentOffer = false
-                if (set Slots[SlotIndex] = option{bt_owned{Def := Offer.Def, Visual := Offer.Visual}}) {}
+                if (set Slots[SlotIndex] = option{bt_owned{Def := Offer.Def, Visual := Offer.Visual, Mutation := Offer.Mutation}}) {}
                 BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
                 BuyButton.Disable()
                 Offer.SoldEvent.Signal()
-                FlashOwner("{Offer.Def.Name}!", GetRarity(Offer.Def.Rarity).Tint)
-                spawn{MoveBetween(Offer.Visual, BoothPos(), SlotPosition(SlotIndex), 0.9)}
+                FlashOwner("{DisplayName(Offer.Def, 0, Offer.Mutation)}!", GetRarity(Offer.Def.Rarity).Tint)
+                AddToDex(Offer.Def)
+                spawn{PlaceThenMerge(Offer.Visual, SlotPosition(SlotIndex))}
                 UpdateHud()
                 SaveNow()
+            else if (Pair := FindMergePair(Offer.Def)?):
+                # Pedestals full but this is the 3rd copy: buy it straight into a merge.
+                set Cash -= Price
+                set Offer.Sold = true
+                set CurrentOffer = false
+                BuyButton.SetInteractionText(BtMsg("Waiting for a brainrot..."))
+                BuyButton.Disable()
+                Offer.SoldEvent.Signal()
+                Offer.Visual.RemoveFromParent()
+                AddToDex(Offer.Def)
+                MergeIntoPair(Offer.Def, Offer.Mutation, Pair(0), Pair(1))
+                UpdateHud()
+                SaveNow()
+                spawn{MergeAll()}
             else:
                 FlashOwner("ALL PEDESTALS ARE FULL", BtRed)
 
@@ -606,15 +683,16 @@ tycoon_manager := class(creative_device):
                 Sleep(1.0)
 
     RunConveyor(Def:bt_brainrot_def)<suspends>:void =
-        Visual := SpawnBrainrotVisual(Def, ConveyorPos(ConveyorStartY))
+        Mutation := RollMutation()
+        Visual := SpawnBrainrotVisual(Def, ConveyorPos(ConveyorStartY), 0, Mutation)
         MoveBetween(Visual, ConveyorPos(ConveyorStartY), BoothPos(), TravelSeconds)
-        Offer := bt_offer{Def := Def, Visual := Visual}
+        Offer := bt_offer{Def := Def, Visual := Visual, Mutation := Mutation}
         set CurrentOffer = option{Offer}
         if (MaybeOwner?):
-            BuyButton.SetInteractionText(BtMsg("Buy {Def.Name} - ${FormatNum(Def.Price)}"))
+            BuyButton.SetInteractionText(BtMsg("Buy {DisplayName(Def, 0, Mutation)} - ${FormatNum(OfferPrice(Def, Mutation))}"))
             BuyButton.Enable()
         if (H := Hud?):
-            H.ShowOffer(Def)
+            H.ShowOffer(Def, Mutation)
         # Never wait longer than the portal interval, so two offers cannot share the booth.
         race:
             Sleep(Min(BoothSeconds, EffectiveInterval() - 0.5))
@@ -651,7 +729,7 @@ tycoon_manager := class(creative_device):
         Visual.SetGlobalTransform(FromTransform(transform{Translation := To, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
 
     # Graybox brainrot: rarity-colored body with cartoon eyes facing the player side (-X).
-    SpawnBrainrotVisual(Def:bt_brainrot_def, At:vector3):entity =
+    SpawnBrainrotVisual(Def:bt_brainrot_def, At:vector3, Tier:int, Mutation:int):entity =
         Root := bt_brainrot_entity{}
         Root.AddComponents(array{keyframed_movement_component{Entity := Root}})
         if (Plot := PlotRoot?):
@@ -661,7 +739,15 @@ tycoon_manager := class(creative_device):
         EyeY := S * 0.22
         EyeZ := S * 0.66
         EyeSize := S * 0.24
-        AddPart(Root, vector3{}, vector3{X := S, Y := S, Z := S}, BtMatRarity + Def.Rarity)
+        BodyMat := if (Tier = 1) then BtMatGold else if (Tier = 2) then BtMatDiamond else BtMatRarity + Def.Rarity
+        AddPart(Root, vector3{}, vector3{X := S, Y := S, Z := S}, BodyMat)
+        # Mutation: glowing base plate and a small glowing crest on top.
+        if (Mutation > 0):
+            AddPart(Root, vector3{X := 0.0, Y := 0.0, Z := 1.0}, vector3{X := S * 1.35, Y := S * 1.35, Z := 4.0}, BtMatMutation + Mutation)
+            AddPart(Root, vector3{X := 0.0, Y := 0.0, Z := S}, vector3{X := S * 0.3, Y := S * 0.3, Z := S * 0.3}, BtMatMutation + Mutation)
+        # Tier: a gold/diamond band around the body so merged ones read at a glance.
+        if (Tier > 0):
+            AddPart(Root, vector3{X := 0.0, Y := 0.0, Z := S * 0.12}, vector3{X := S * 1.08, Y := S * 1.08, Z := S * 0.12}, if (Tier = 2) then BtMatGold else BtMatWhite)
         AddPart(Root, vector3{X := -S * 0.5 - 1.0, Y := -EyeY, Z := EyeZ - EyeSize * 0.5}, vector3{X := 3.0, Y := EyeSize, Z := EyeSize}, BtMatWhite)
         AddPart(Root, vector3{X := -S * 0.5 - 1.0, Y := EyeY, Z := EyeZ - EyeSize * 0.5}, vector3{X := 3.0, Y := EyeSize, Z := EyeSize}, BtMatWhite)
         AddPart(Root, vector3{X := -S * 0.5 - 3.0, Y := -EyeY, Z := EyeZ - EyeSize * 0.3}, vector3{X := 3.0, Y := EyeSize * 0.5, Z := EyeSize * 0.5}, BtMatDark)
@@ -744,6 +830,140 @@ tycoon_manager := class(creative_device):
         AddCylinder(vector3{X := UpgradePadX, Y := UpgradePadY, Z := FloorTop}, vector3{X := 260.0, Y := 260.0, Z := 6.0}, BtMatRarity + 1)
         # Piggy bank pad.
         AddCylinder(vector3{X := -1150.0, Y := 0.0, Z := FloorTop}, vector3{X := 240.0, Y := 240.0, Z := 8.0}, BtMatGold)
+
+    # ---------- mutations, merge, Brainrotdex ----------
+
+    DevMergeLater()<suspends>:void =
+        Sleep(3.0)
+        Merged := TryMergeOnce()
+        Print("BT: dev merge test -> {if (Merged?) then "merged" else "nothing to merge"}")
+
+    RollMutation():int =
+        if (DevForceMutation > 0):
+            return DevForceMutation
+        Roll := GetRandomFloat(0.0, 1.0)
+        var Acc : float = 0.0
+        for (M : BtMutations):
+            set Acc += M.Chance
+            if (Roll < Acc):
+                return M.Id
+        0
+
+    # Only ids that exist in this version count (unknown ids stay in the save but give nothing).
+    DexCount()<transacts>:int =
+        Known := for (Id : Dex, FindDef(Id)?):
+            Id
+        Known.Length
+
+    DexMultiplier()<transacts>:float = 1.0 + BtDexBonusPerEntry * (DexCount() * 1.0)
+
+    AddToDex(Def:bt_brainrot_def):void =
+        if (not Dex.Find[Def.Id]):
+            set Dex += array{Def.Id}
+            FlashOwner("NEW IN BRAINROTDEX!  +1% income  ({DexCount()}/{BtBrainrots.Length})", BtGold)
+
+    # Fly to the pedestal, then merge any 3-of-a-kind (cascades Gold -> Diamond).
+    PlaceThenMerge(Visual:entity, To:vector3)<suspends>:void =
+        set InFlight += 1
+        MoveBetween(Visual, BoothPos(), To, 0.9)
+        set InFlight -= 1
+        if (InFlight > 0):
+            return
+        MergeAll()
+
+    MergeAll()<suspends>:void =
+        Sleep(0.15)
+        loop:
+            Merged := TryMergeOnce()
+            if (not Merged?):
+                break
+            Sleep(0.6)
+
+    # Finds 3 owned brainrots with the same id and tier (< Diamond) and fuses them into the first one's pedestal.
+    TryMergeOnce():logic =
+        for (Index -> Slot : Slots, Owned := Slot?, Owned.Tier < 2):
+            Matches := for (Other -> OtherSlot : Slots, Other <> Index, Mate := OtherSlot?, Mate.Def.Id = Owned.Def.Id, Mate.Tier = Owned.Tier):
+                Other
+            if (First := Matches[0], Second := Matches[1]):
+                var BestMutation : int = Owned.Mutation
+                for (Pick : array{First, Second}, PickSlot := Slots[Pick], Mate := PickSlot?):
+                    if (MutationMult(Mate.Mutation) > MutationMult(BestMutation)):
+                        set BestMutation = Mate.Mutation
+                    Mate.Visual.RemoveFromParent()
+                    EmptySlot : ?bt_owned = false
+                    if (set Slots[Pick] = EmptySlot) {}
+                Owned.Visual.RemoveFromParent()
+                NewTier := Owned.Tier + 1
+                Visual := SpawnBrainrotVisual(Owned.Def, SlotPosition(Index), NewTier, BestMutation)
+                if (set Slots[Index] = option{bt_owned{Def := Owned.Def, Visual := Visual, Tier := NewTier, Mutation := BestMutation}}) {}
+                FlashOwner("MERGE!  {DisplayName(Owned.Def, NewTier, BestMutation)}  x{FormatNum(TierMult(NewTier))}", if (NewTier = 2) then MutationColor(1) else BtGold)
+                UpdateHud()
+                SaveNow()
+                return true
+        false
+
+    # Two normal-tier copies of Def already on pedestals (for buying a 3rd when everything is full).
+    FindMergePair(Def:bt_brainrot_def)<transacts>:?tuple(int, int) =
+        Found := for (Index -> Slot : Slots, Owned := Slot?, Owned.Def.Id = Def.Id, Owned.Tier = 0):
+            Index
+        if (A := Found[0], B := Found[1]):
+            option{(A, B)}
+        else:
+            false
+
+    MergeIntoPair(Def:bt_brainrot_def, Mutation:int, Keep:int, Drop:int):void =
+        var Best : int = Mutation
+        for (Index : array{Keep, Drop}, Slot := Slots[Index], Owned := Slot?):
+            if (MutationMult(Owned.Mutation) > MutationMult(Best)):
+                set Best = Owned.Mutation
+            Owned.Visual.RemoveFromParent()
+        EmptySlot : ?bt_owned = false
+        if (set Slots[Drop] = EmptySlot) {}
+        Visual := SpawnBrainrotVisual(Def, SlotPosition(Keep), 1, Best)
+        if (set Slots[Keep] = option{bt_owned{Def := Def, Visual := Visual, Tier := 1, Mutation := Best}}) {}
+        FlashOwner("MERGE!  {DisplayName(Def, 1, Best)}  x{FormatNum(TierMult(1))}", BtGold)
+
+    OnDexPressed(Agent:agent):void =
+        if (IsOwner[Agent], Player := player[Agent], PlayerUI := GetPlayerUI[Player]):
+            if (Old := DexPage?):
+                PlayerUI.RemoveWidget(Old)
+            Page := BuildDexPage(Player)
+            PlayerUI.AddWidget(Page, player_ui_slot{InputMode := ui_input_mode.All})
+            set DexPage = option{Page}
+
+    CloseDex(Message:widget_message):void =
+        if (Page := DexPage?, PlayerUI := GetPlayerUI[Message.Player]):
+            PlayerUI.RemoveWidget(Page)
+        set DexPage = false
+
+    BuildDexPage(Player:player):canvas =
+        Page := canvas{}
+        Backdrop := canvas_slot:
+            Widget := color_block{DefaultColor := BtBlack, DefaultOpacity := 0.82}
+            Anchors := anchors{Minimum := vector2{X := 0.0, Y := 0.0}, Maximum := vector2{X := 1.0, Y := 1.0}}
+            Offsets := margin{}
+        Page.AddWidget(Backdrop)
+        Title := MakeText(54.0, BtGold)
+        Title.SetText(BtMsg("BRAINROTDEX   {DexCount()} / {BtBrainrots.Length}"))
+        Page.AddWidget(PointSlot(Title, 0.5, 0.1, 0.0, 0.0))
+        Bonus := MakeText(26.0, BtGreen)
+        Bonus.SetText(BtMsg("+{DexCount()}% income from discoveries  -  buy every brainrot to complete the Dex"))
+        Page.AddWidget(PointSlot(Bonus, 0.5, 0.1, 0.0, 52.0))
+        for (Index -> Def : BtBrainrots):
+            Col := Mod[Index, 4] or 0
+            Row := Quotient[Index, 4] or 0
+            Entry := MakeText(24.0, BtWhite)
+            if (Dex.Find[Def.Id]):
+                Entry.SetText(BtMsg(Def.Name))
+                Entry.SetTextColor(GetRarity(Def.Rarity).Tint)
+            else:
+                Entry.SetText(BtMsg("? ? ?"))
+                Entry.SetTextColor(color{R := 0.4, G := 0.4, B := 0.45})
+            Page.AddWidget(PointSlot(Entry, 0.2 + 0.2 * (Col * 1.0), 0.24 + 0.095 * (Row * 1.0), 0.0, 0.0))
+        Close := button_loud{DefaultText := BtMsg("CLOSE")}
+        Close.OnClick().Subscribe(CloseDex)
+        Page.AddWidget(PointSlot(Close, 0.5, 0.88, 0.0, 0.0))
+        Page
 
     # ---------- base upgrades ----------
 
@@ -867,4 +1087,9 @@ tycoon_manager := class(creative_device):
             for (Lamp : array{vector3{X := 1200.0, Y := 0.0, Z := 0.0}, vector3{X := -1200.0, Y := 0.0, Z := 0.0}, vector3{X := 0.0, Y := 1200.0, Z := 0.0}, vector3{X := 0.0, Y := -1200.0, Z := 0.0}}):
                 AddHubPart(Root, Lamp, vector3{X := 40.0, Y := 40.0, Z := 380.0}, BtMatDark, true)
                 AddHubPart(Root, Lamp + vector3{X := 0.0, Y := 0.0, Z := 380.0}, vector3{X := 90.0, Y := 90.0, Z := 60.0}, BtMatGold, false)
+            # Brainrotdex kiosk (between the bridges to plot 0 and plot 1).
+            Kiosk := vector3{X := 1732.0, Y := 1000.0, Z := 0.0}
+            AddHubPart(Root, Kiosk, vector3{X := 420.0, Y := 420.0, Z := FloorTop + 30.0}, BtMatGold, true)
+            AddHubPart(Root, Kiosk + vector3{X := 0.0, Y := 0.0, Z := FloorTop + 30.0}, vector3{X := 300.0, Y := 300.0, Z := 420.0}, BtMatDark, true)
+            AddHubPart(Root, Kiosk + vector3{X := 0.0, Y := 0.0, Z := FloorTop + 450.0}, vector3{X := 360.0, Y := 360.0, Z := 40.0}, BtMatPortal, true)
             Print("BT: hub built")

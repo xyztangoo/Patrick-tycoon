@@ -90,6 +90,21 @@ BtUpgrades : []bt_upgrade_def = array:
     bt_upgrade_def{Id := 26, Name := "Piggy Bank Boost 6", Cost := 600000000.0, Kind := 3, Value := 1.25, Requires := 25}
     bt_upgrade_def{Id := 27, Name := "Auto Collector", Cost := 1500000000.0, Kind := 4, Value := 1.0, Requires := 26}
 
+# Mutations (rolled on portal spawn). Id 0 = none.
+bt_mutation_def := struct<computes>:
+    Id : int
+    Name : string
+    Mult : float
+    Chance : float
+
+BtMutations : []bt_mutation_def = array:
+    bt_mutation_def{Id := 1, Name := "Frozen", Mult := 2.0, Chance := 0.03}
+    bt_mutation_def{Id := 2, Name := "Rainbow", Mult := 3.0, Chance := 0.01}
+    bt_mutation_def{Id := 3, Name := "Fire", Mult := 4.0, Chance := 0.003}
+
+BtTierMults : []float = array{1.0, 5.0, 25.0}
+BtDexBonusPerEntry:float = 0.01
+
 BtRebirthBaseCost:float = 100000000000.0
 BtRebirthGrowth:float = 3.0
 BtRebirthMult:float = 1.5
