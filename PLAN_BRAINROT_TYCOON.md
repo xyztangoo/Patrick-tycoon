@@ -197,6 +197,8 @@ standing idle pose, feet on the ground, front view, centered, plain white backgr
 ```
 Patryk Kapusteczka `<OPIS>` = `a giant brown European hare sitting upright like a human, enormous tall ears with dark tips, fluffy white belly, big glossy cartoon eyes, calm proud expression, holding a fresh green cabbage in its front paws`.
 - **Zrobione gdy:** 24 postacie + Patryk w grze, każda < 12k tris, wspólny styl, budżet pamięci OK.
+- **STATUS: ZROBIONE (2026-12-20).** Zamiast Meshy/Tripo: proceduralne postacie z gładkich brył w Blenderze przez Blender MCP (`tools/blender_chars/`: `bt_kit.py` + `chars_w1.py` + `chars_w23.py`), wspólna paleta 8×8 (`T_BR_Palette`) i jeden materiał `M_BT_CharPalette` dla wszystkich 40 postaci (3.5–12k tris). Import do `/BT/Characters/SM_BR_<key>`, generator `tools/gen_verse_table.js` sam dodaje `MakeCharacterMesh` dla każdego klucza z plikiem FBX. Idle w Verse: ping-pong podskok + kołysanie (keyframed_movement_component), mocniejsze dla rzadszych.
+- **Uwaga importu:** każdy ImportFile tworzy śmieciowy blueprint `SM_BR_<key>1` — usuń go. Materiał z importu Interchange (`M_Body`) NIE renderuje się w kliencie — używaj `M_BT_CharPalette`. `MakeXform` bierze rozmiar w cm (×0.01).
 
 > **Prompt (Etap 10):** `Character pipeline. For every brainrot in data\brainrots.json write an image/3D prompt (template in PLAN stage 10, appearance from the research catalogue) into assets\characters\PROMPTS.md. When raw models appear in assets\characters\raw\ (glb/fbx from Meshy/Tripo), run tools\blender_cleanup.py headless (write it if missing: join, decimate to 10k tris, origin bottom-center, height per rarity 120-220 cm, bake single 1024 BaseColor+ORM+Normal, FBX), import to UEFN /BT/Characters as SM_BR_<id> (neutral ids), hook into the brainrot table, render a lineup with RenderLevelPOVs, iterate. Add Verse idle motion (bob/sway/rotate per rarity). Commit.`
 
@@ -256,7 +258,7 @@ Zasady: brak kół fortuny, brak „boostów szczęścia”, neutralne teksty pr
 
 ### ETAP 16 — Testy i publikacja
 **Przed publikacją:** na urządzeniu tycoon_manager ResetSaveOnJoin = false, DevStarterBrainrots = 0, DevStartUpgrades = 0, DevTestMerge = false, DevForceMutation = 0, DevStartRebirths = 0, DevTestRebirth = false (na wszystkich 6 urządzeniach), IncomeMultiplier = 1. Id postaci zawsze < 1000 (kodowanie zapisu). Zapis w sesji testowej znika po Push/StopSession, przeżywa tylko restart rundy.
-Checklista: solo (szybki test z mnożnikiem ×100 w trybie DEV), 2+ graczy, restart sesji (zapis), budżet pamięci, log bez błędów, przegląd kodu (Sonnet), wersja prywatna → koledzy → publiczna.
+Checklista: flagi DEV na wszystkich 6 menedżerach wyłączone (`DevShowcase`, `ResetSaveOnJoin`, `DevTestRebirth`, `DevStartRebirths`, `DevStarterBrainrots`…), solo (szybki test z mnożnikiem ×100 w trybie DEV), 2+ graczy, restart sesji (zapis), budżet pamięci, log bez błędów, przegląd kodu (Sonnet), wersja prywatna → koledzy → publiczna.
 
 ---
 

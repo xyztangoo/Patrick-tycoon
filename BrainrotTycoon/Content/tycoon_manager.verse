@@ -310,6 +310,8 @@ tycoon_manager := class(creative_device):
     @editable DevStartRebirths : int = 0
     # Testing aid: 3 s after joining, grant the rebirth requirement and rebirth once (keep false).
     @editable DevTestRebirth : logic = false
+    # Testing aid: a brand-new save shows brainrots 1..36 on the pedestals (model review lineup; keep false).
+    @editable DevShowcase : logic = false
 
     # Layout (cm, relative to this device; the plot floor top is at +20).
     FloorTop : float = 20.0
@@ -319,6 +321,10 @@ tycoon_manager := class(creative_device):
     ConveyorEndY : float = 1250.0
     BeltTop : float = 50.0
     PedestalTop : float = 80.0
+    # Character model height (cm) = base + (rarity Size - 70) x per-size, so rare ones grow but stay on their pedestal; yaw turns the model's front to the plot's local -X.
+    BtModelBaseHeight : float = 115.0
+    BtModelHeightPerSize : float = 1.2
+    BtModelYaw : float = 90.0
     PlotHalfWidth : float = 1700.0
     BaseSlots : int = 10
     # Upgrade pad (in front of the gate, on the left when you walk in).
@@ -601,6 +607,10 @@ tycoon_manager := class(creative_device):
                     if (set Slots[Index] = option{bt_owned{Def := TestDef, Visual := TestVisual, Mutation := TestMutation}}) {}
                 AddToDex(TestDef)
                 spawn{DevMergeLater()}
+            if (DevShowcase?):
+                for (Index -> Slot : Slots, ShowDef := BtBrainrots[Index]):
+                    ShowVisual := SpawnBrainrotVisual(ShowDef, SlotPosition(Index), 0, 0)
+                    if (set Slots[Index] = option{bt_owned{Def := ShowDef, Visual := ShowVisual}}) {}
             for (Index -> Slot : Slots, Index < DevStarterBrainrots):
                 Def := RollBrainrot()
                 Visual := SpawnBrainrotVisual(Def, SlotPosition(Index), 0, 0)
@@ -802,6 +812,19 @@ tycoon_manager := class(creative_device):
             Plot.AddEntities(array{Root})
         Root.SetGlobalTransform(FromTransform(transform{Translation := At, Rotation := PlotRot, Scale := vector3{X := 1.0, Y := 1.0, Z := 1.0}}))
         S := GetRarity(Def.Rarity).Size
+        # Real character model (assets/characters, 100 cm tall, feet at 0) when one exists.
+        Model := bt_part_entity{}
+        HasModel := MakeCharacterMesh(Def.Id, Model, Tier)
+        if (HasModel?):
+            Root.AddEntities(array{Model})
+            H := BtModelBaseHeight + (S - 70.0) * BtModelHeightPerSize
+            Sway := IdleSway(Def.Rarity)
+            Model.SetLocalTransform(FromTransform(MakeXform(vector3{}, MakeRotationFromYawPitchRollDegrees(BtModelYaw - Sway * 0.5, 0.0, 0.0), vector3{X := H, Y := H, Z := H})))
+            StartIdle(Model, Def.Rarity, Sway, H / 100.0)
+            if (Mutation > 0):
+                Disc := Min(S * 1.35, 150.0)
+                AddPart(Root, vector3{X := 0.0, Y := 0.0, Z := 1.0}, vector3{X := Disc, Y := Disc, Z := 4.0}, BtMatMutation + Mutation)
+            return Root
         EyeY := S * 0.22
         EyeZ := S * 0.66
         EyeSize := S * 0.24
@@ -819,6 +842,21 @@ tycoon_manager := class(creative_device):
         AddPart(Root, vector3{X := -S * 0.5 - 3.0, Y := -EyeY, Z := EyeZ - EyeSize * 0.3}, vector3{X := 3.0, Y := EyeSize * 0.5, Z := EyeSize * 0.5}, BtMatDark)
         AddPart(Root, vector3{X := -S * 0.5 - 3.0, Y := EyeY, Z := EyeZ - EyeSize * 0.3}, vector3{X := 3.0, Y := EyeSize * 0.5, Z := EyeSize * 0.5}, BtMatDark)
         Root
+
+    # Idle "alive" motion of a character model: client-side ping-pong bob + sway, livelier for rarer brainrots.
+    IdleSway(Rarity:int):float = if (Rarity >= 1) then 6.0 + Rarity * 3.0 else 0.0
+
+    # Scale = the model's own uniform scale; keyframe deltas play in its scaled local space, so the bob is divided by it.
+    StartIdle(Model:entity, Rarity:int, Sway:float, Scale:float):void =
+        Mover := keyframed_movement_component{Entity := Model}
+        Model.AddComponents(array{Mover})
+        Bob := (4.0 + Rarity * 2.5) / Max(Scale, 0.1)
+        Delta := keyframed_movement_delta:
+            Transform := FromTransform(transform{Translation := vector3{X := 0.0, Y := 0.0, Z := Bob}, Rotation := MakeRotationFromYawPitchRollDegrees(Sway, 0.0, 0.0), Scale := vector3{X := 0.0, Y := 0.0, Z := 0.0}})
+            Duration := GetRandomFloat(0.75, 1.05) * Max(0.6, 1.2 - Rarity * 0.1)
+            Easing := ease_in_out_cubic_bezier_easing_function{}
+        Mover.SetKeyframes(array{Delta}, pingpong_keyframed_movement_playback_mode{})
+        Mover.Play()
 
     # Child box of a brainrot (local position, no collision so it never shoves players).
     AddPart(Parent:entity, LocalPos:vector3, Size:vector3, Mat:int):void =
